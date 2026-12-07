@@ -61,4 +61,15 @@ jobs:
       - name: Validate native plugin registration
         run: uv run --project hermes-upstream --locked --no-dev hermes plugins doctor "$GITHUB_WORKSPACE" --ci
       - name: Validate catalog contract
-        run: uv run --project hermes-upstream --locked --no-dev hermes plugins validate "$GITHUB_WORKSPACE" --install-deps
+        shell: bash
+        run: |
+          # Validate only tracked plugin files, not the nested Hermes checkout.
+          archive_root="$(mktemp -d "$RUNNER_TEMP/hermes-unifi.XXXXXX")"
+          trap 'rm -rf -- "$archive_root"' EXIT
+          plugin_dir="$archive_root/hermes-unifi"
+          mkdir -p "$plugin_dir"
+          git -C "$GITHUB_WORKSPACE" archive HEAD | tar -x -C "$plugin_dir"
+          test -f "$plugin_dir/plugin.yaml"
+          test ! -e "$plugin_dir/hermes-upstream"
+          uv run --project "$GITHUB_WORKSPACE/hermes-upstream" --locked --no-dev \
+            hermes plugins validate "$plugin_dir" --install-deps
