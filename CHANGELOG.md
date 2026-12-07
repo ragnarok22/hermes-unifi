@@ -8,4 +8,4 @@
 - Deterministic device diagnostics and a bundled troubleshooting skill.
 - Development dependencies, mocked tests, CI and documentation.
 
-Live-console testing, the dependency lockfile and stable compatibility verification remain release gates.
+Live-console testing and stable Hermes compatibility verification remain release gates.

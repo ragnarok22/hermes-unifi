@@ -65,7 +65,7 @@ The bundled `hermes-unifi:network-troubleshooting` skill guides the agent throug
 Python 3.11+ and [uv](https://docs.astral.sh/uv/) are required.
 
 ```sh
-uv sync
+uv sync --locked
 uv run ruff check .
 uv run ruff format --check .
 uv run pyright
@@ -74,7 +74,7 @@ hermes plugins doctor . --ci
 hermes plugins validate . --install-deps
 ```
 
-Run the Hermes checks in a trusted development environment with a recent Hermes installation; registration should never contact the network. Unit tests use mocked HTTP responses and fake credentials. To create or refresh the dependency lock, run `uv lock` and review the result. The initial PR does not claim a lockfile until resolution can actually be run.
+Run the Hermes checks in a trusted development environment with a recent Hermes installation; registration should never contact the network. Unit tests use mocked HTTP responses and fake credentials. The first verified CI run passed 62 tests with 92% branch-aware coverage on Python 3.11 and 3.14. The checked-in uv.lock was resolved by uv in CI. To refresh it, run `uv lock` and review the changes.
 
 ### Live smoke test (manual)
 

@@ -19,19 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - name: Resolve and install dependencies
-        run: |
-          if [ -f uv.lock ]; then
-            uv sync --locked --python "${{ matrix.python }}"
-          else
-            uv sync --python "${{ matrix.python }}"
-          fi
-      - name: Export first resolved lock for review
-        if: matrix.python == '3.11'
-        run: |
-          echo 'UNIFI_LOCK_BEGIN'
-          cat uv.lock
-          echo 'UNIFI_LOCK_END'
+      - name: Install locked dependencies
+        run: uv sync --locked --python "${{ matrix.python }}"
       - name: Lint
         run: uv run ruff check .
       - name: Format
