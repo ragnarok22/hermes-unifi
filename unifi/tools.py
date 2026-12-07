@@ -17,12 +17,12 @@ from .schemas import (
     SiteArguments,
     SitePageArguments,
 )
-from .unifi.client import Client
-from .unifi.config import Settings
-from .unifi.diagnostics import diagnose
-from .unifi.exceptions import UniFiError
-from .unifi.models import Record, sanitize
-from .unifi.network import Network
+from .client import Client
+from .config import Settings
+from .diagnostics import diagnose
+from .exceptions import UniFiError
+from .models import Record, sanitize
+from .network import Network
 
 _LOG = logging.getLogger(__name__)
 LIST_KINDS = {

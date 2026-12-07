@@ -1,32 +1,16 @@
-"""Hermes native plugin entry point. Registration performs no network requests."""
+"""Native directory-plugin adapter for Hermes' dynamic module namespace."""
 
-from collections.abc import Callable
-from pathlib import Path
-from typing import Any, Protocol
+from __future__ import annotations
 
+from importlib import import_module
+from typing import TYPE_CHECKING
 
-class PluginContext(Protocol):
-    def get_config(self) -> dict[str, Any]: ...
-
-    def register_tool(
-        self, *, name: str, toolset: str, schema: dict[str, Any], handler: Callable[..., str]
-    ) -> Any: ...
-
-    def register_skill(self, name: str, path: Path) -> Any: ...
+if TYPE_CHECKING:
+    from unifi.registration import PluginContext
 
 
 def register(ctx: PluginContext) -> None:
-    from .schemas import TOOLS, schema
-    from .tools import make_handler
-
-    for name in TOOLS:
-        ctx.register_tool(
-            name=name,
-            toolset="unifi",
-            schema=schema(name),
-            handler=make_handler(name, ctx.get_config),
-        )
-    ctx.register_skill(
-        "network-troubleshooting",
-        Path(__file__).parent / "skills" / "network-troubleshooting" / "SKILL.md",
-    )
+    # Hermes assigns a runtime package name to directory plugins. Resolve our
+    # typed implementation inside that namespace, not a global unifi package.
+    registration = import_module(".unifi.registration", package=__package__)
+    registration.register(ctx)
