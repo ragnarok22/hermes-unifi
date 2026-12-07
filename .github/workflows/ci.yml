@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Resolve and install dependencies
+        run: |
+          if [ -f uv.lock ]; then
+            uv sync --locked --python "${{ matrix.python }}"
+          else
+            uv sync --python "${{ matrix.python }}"
+          fi
+      - name: Lint
+        run: uv run ruff check .
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Type check
+        if: always() && !cancelled()
+        run: uv run pyright
+      - name: Tests and branch coverage
+        if: always() && !cancelled()
+        run: uv run pytest --cov --cov-report=term-missing --cov-report=xml
+      - name: Upload resolved lock and coverage
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-${{ matrix.python }}
+          path: |
+            uv.lock
+            coverage.xml
+
+  hermes-contract:
+    runs-on: ubuntu-latest
+    env:
+      UNIFI_HOST: https://unifi.example.invalid
+      UNIFI_API_KEY: fake-ci-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install Python
+        run: uv python install 3.14
+      - name: Install pinned upstream Hermes
+        run: uv tool install --python 3.14 --with 'httpx>=0.28,<1' --with 'pydantic>=2.10,<3' --from 'git+https://github.com/NousResearch/hermes-agent.git@b18f78ef500a252a64349bf48109e280bddc3b6b' hermes-agent
+      - name: Validate native plugin registration
+        run: hermes plugins doctor . --ci
+      - name: Validate catalog contract
+        run: hermes plugins validate . --install-deps
