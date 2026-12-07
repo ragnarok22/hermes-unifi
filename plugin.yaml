@@ -1,0 +1,55 @@
+name: hermes-unifi
+version: "0.1.0"
+description: Read-only UniFi Network inventory, monitoring and diagnostics using the official local API.
+author: Reinier Hernández
+license: MIT
+homepage: https://github.com/ragnarok22/hermes-unifi
+tags: [unifi, network, monitoring, homelab]
+provides_tools:
+  - unifi_status
+  - unifi_list_sites
+  - unifi_list_devices
+  - unifi_get_device
+  - unifi_device_stats
+  - unifi_list_clients
+  - unifi_get_client
+  - unifi_list_networks
+  - unifi_list_wifi
+  - unifi_diagnose
+requires_env:
+  - name: UNIFI_API_KEY
+    description: UniFi Network Integration API key created by the controller administrator
+    secret: true
+  - name: UNIFI_HOST
+    description: HTTPS origin of the UniFi console (no path)
+    secret: false
+config_schema:
+  host:
+    type: str
+    default: ""
+    description: HTTPS origin of the console; UNIFI_HOST takes precedence.
+  site_id:
+    type: str
+    default: ""
+    description: Restrict site-scoped tools to this site UUID; empty enables selection.
+  api_mode:
+    type: str
+    choices: [console, standalone]
+    default: console
+    description: UniFi OS console or standalone Network application.
+  verify_ssl:
+    type: bool
+    default: true
+    description: Verify server TLS certificate. Keep enabled.
+  ca_bundle:
+    type: str
+    default: ""
+    description: Optional trusted PEM CA bundle path on the Hermes host.
+  timeout:
+    type: float
+    default: 10
+    description: HTTP timeout in seconds, from 1 to 20.
+  include_addresses:
+    type: bool
+    default: false
+    description: Include explicit IP and MAC address fields in client and device results.
