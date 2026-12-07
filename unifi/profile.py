@@ -25,14 +25,34 @@ def profile_environment() -> Mapping[str, str]:
         secrets = import_module("agent.secret_scope")
         override = constants.get_hermes_home_override()
         if secrets.serves_routed_profile() and not override:
-            raise UniFiError("profile_scope", "No active Hermes profile scope; UniFi request refused.")
+            raise UniFiError(
+                "profile_scope", "No active Hermes profile scope; UniFi request refused."
+            )
         home = Path(constants.get_hermes_home()).resolve(strict=True)
         stamped = secrets.current_secret_scope_home()
         if stamped and Path(stamped).resolve(strict=True) != home:
             raise UniFiError(
                 "profile_scope", "Hermes profile identity mismatch; UniFi request refused."
             )
+        # Require an explicit pair in this profile's own dotenv, using Hermes'
+        # parser. Reject shared managed overlays and indirect credential aliases.
+        env_path = home / ".env"
+        if env_path.resolve().parent != home:
+            raise UniFiError("profile_scope", "Shared profile credentials are not supported.")
+        owned = secrets.load_env_file(env_path)
+        for name in ("UNIFI_HOST", "UNIFI_API_KEY"):
+            value = owned.get(name)
+            if not value or "${" in value:
+                raise UniFiError(
+                    "configuration",
+                    "Set UNIFI_HOST and UNIFI_API_KEY explicitly in the active profile.",
+                )
         scoped = secrets.build_profile_secret_scope(home, process_home=False)
+        for name in ("UNIFI_HOST", "UNIFI_API_KEY"):
+            if scoped.get(name) != owned[name]:
+                raise UniFiError(
+                    "configuration", "Shared or overridden UniFi profile credentials refused."
+                )
         return {name: scoped[name] for name in PROFILE_ENV_KEYS if name in scoped}
     except UniFiError:
         raise

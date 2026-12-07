@@ -76,7 +76,10 @@ def test_missing_profile_value_never_constructs_client(isolated, missing, routed
     runtime.active.set(runtime.hephaestus)
     runtime.routed.set(routed)
     runtime.profiles[runtime.hephaestus].pop(missing)
-    with respx.mock(assert_all_called=False) as router, patch.object(tool_module, "Client") as client:
+    with (
+        respx.mock(assert_all_called=False) as router,
+        patch.object(tool_module, "Client") as client,
+    ):
         output = handler({})
         assert json.loads(output)["error"]["code"] == "configuration"
         client.assert_not_called()
@@ -108,3 +111,15 @@ def test_missing_hermes_runtime_fails_closed(plugin, monkeypatch):
         result = json.loads(ctx.tools["unifi_list_sites"]["handler"]({}))
         assert result["error"]["code"] == "profile_scope"
         assert not router.calls
+
+
+@pytest.mark.parametrize("missing", [True, False])
+def test_managed_overlay_cannot_supply_or_replace_profile_key(isolated, missing):
+    runtime, handler, tool_module = isolated
+    runtime.active.set(runtime.hephaestus)
+    runtime.managed["UNIFI_API_KEY"] = CLAUDIO_KEY
+    if missing:
+        runtime.profiles[runtime.hephaestus].pop("UNIFI_API_KEY")
+    with patch.object(tool_module, "Client") as client:
+        assert json.loads(handler({}))["error"]["code"] == "configuration"
+        client.assert_not_called()

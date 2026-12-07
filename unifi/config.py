@@ -50,6 +50,8 @@ class Settings(BaseModel):
         ):
             raise ValueError("Expected an HTTPS origin without a path or credentials")
         _ = parts.port
+        if parts.hostname.lower().rstrip(".") in {"api.ui.com", "unifi.ui.com"}:
+            raise ValueError("Use a local Network integration origin, not Site Manager")
         if not re.fullmatch(r"[A-Za-z0-9.:-]+", parts.hostname):
             raise ValueError("Invalid hostname")
         return f"https://{parts.netloc}"

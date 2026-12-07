@@ -33,6 +33,8 @@ def test_environment_precedence_and_secret():
     "host",
     [
         "http://example.invalid",
+        "https://api.ui.com",
+        "https://unifi.ui.com",
         "https://user:password@example.invalid",
         "https://example.invalid/admin",
         "https://example.invalid?x=1",

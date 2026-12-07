@@ -6,7 +6,7 @@ The 0.1 development series is read-only and experimental. Use a recent patched H
 
 ## Security boundaries
 
-- API credentials are accepted only from the environment. The transport uses HTTPS, explicit TLS trust, no redirects, no environment proxies, a fixed administrator-owned origin and a fixed allowlist of GET routes.
+- The HTTPS host and API key must be explicit in the active Hermes profile's own .env and match Hermes' resolved profile secret mapping. The plugin uses Hermes' profile-aware APIs; it never falls back to process environment, another profile, plugin YAML or shared managed overrides. Missing credentials or ambiguous profile scope fail before HTTP client creation. The transport uses HTTPS, explicit TLS trust, no redirects, no environment proxies, a fixed administrator-owned origin and a fixed allowlist of GET routes. Known Site Manager/cloud API origins are rejected.
 - A CA bundle may be supplied for private PKI. Disabling verification is an explicit administrator-only escape hatch and permits interception; do not use it in production.
 - Model input cannot provide a destination URL, method, arbitrary endpoint or arbitrary API filter. UUIDs and bounds are validated. The configured site UUID restricts site-scoped tools.
 - Response projection deliberately excludes unknown fields and Wi-Fi credentials. Explicit IP and MAC fields are omitted by default. Names and identifiers remain sensitive and may themselves contain addresses or personal information; outputs may be retained by Hermes or its model provider. Use trusted channels and appropriate retention.

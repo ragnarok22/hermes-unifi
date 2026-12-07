@@ -44,6 +44,7 @@ def profile_runtime(monkeypatch, tmp_path):
     stamp = ContextVar("secret_scope_home", default=None)
     routed = ContextVar("routed_profile", default=True)
     profiles = {claudio: {}, hephaestus: {}}
+    managed = {}
     constants = ModuleType("hermes_constants")
     setattr(constants, "get_hermes_home", active.get)
     setattr(
@@ -55,9 +56,10 @@ def profile_runtime(monkeypatch, tmp_path):
 
     def build_profile_secret_scope(home, *, process_home=None):
         assert process_home is False
-        return dict(profiles[home])
+        return {**profiles[home], **managed}
 
     setattr(secrets, "build_profile_secret_scope", build_profile_secret_scope)
+    setattr(secrets, "load_env_file", lambda path: dict(profiles[path.parent]))
     monkeypatch.setitem(sys.modules, "hermes_constants", constants)
     monkeypatch.setitem(sys.modules, "agent.secret_scope", secrets)
     return SimpleNamespace(
@@ -66,6 +68,7 @@ def profile_runtime(monkeypatch, tmp_path):
         stamp=stamp,
         routed=routed,
         profiles=profiles,
+        managed=managed,
         claudio=claudio,
         hephaestus=hephaestus,
     )
