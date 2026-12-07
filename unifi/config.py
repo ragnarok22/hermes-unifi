@@ -1,6 +1,5 @@
 """Administrator-owned configuration. No tool arguments can change it."""
 
-import os
 import re
 import ssl
 from collections.abc import Mapping
@@ -104,10 +103,11 @@ class Settings(BaseModel):
         config: Mapping[str, Any] | None = None,
         environ: Mapping[str, str] | None = None,
     ) -> "Settings":
-        env = os.environ if environ is None else environ
+        env = {} if environ is None else environ
         values = dict(config or {})
-        # Secrets must come from the environment, never Hermes YAML.
+        # Require both values from the active profile's secret mapping.
         values.pop("api_key", None)
+        values.pop("host", None)
         values["api_key"] = env.get("UNIFI_API_KEY", "")
         for field in (
             "host",
@@ -126,5 +126,5 @@ class Settings(BaseModel):
         except (ValidationError, ValueError):
             raise UniFiError(
                 "configuration",
-                "Invalid or missing UniFi configuration. Check host, API key, site UUID and TLS settings.",
+                "Invalid or missing UniFi configuration in the active profile. Check UNIFI_HOST, UNIFI_API_KEY, site UUID and TLS settings.",
             ) from None

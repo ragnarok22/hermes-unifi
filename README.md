@@ -6,14 +6,14 @@ Native, read-only UniFi Network tools for [Hermes Agent](https://github.com/Nous
 
 ## Installation
 
-1. In your UniFi Network application, open **Settings → Integrations**, consult the documentation for the installed version, and generate an API key. Use a dedicated least-privileged key where the controller supports that scope.
-2. Install the native plugin using a recent Hermes release:
+1. In your local UniFi Network application on the gateway (for example, a UX7), open **Settings → Integrations**, consult the documentation for the installed version, and generate a Network Integration API key. Use a dedicated least-privileged key where the controller supports that scope. This is not a Site Manager API key: the plugin connects directly to the console over local HTTPS and does not call api.ui.com.
+2. Install and configure the native plugin for each intended Hermes profile (example: hephaestus). Use a compatible Hermes release (the runtime contract is tested against v0.23.6):
 
 ```sh
-hermes plugins install https://github.com/ragnarok22/hermes-unifi
-hermes plugins list
-hermes plugins config hermes-unifi
-hermes plugins enable hermes-unifi
+hermes -p hephaestus plugins install https://github.com/ragnarok22/hermes-unifi
+hermes -p hephaestus plugins list
+hermes -p hephaestus plugins config hermes-unifi
+hermes -p hephaestus plugins enable hermes-unifi
 ```
 
 Provide the HTTPS origin (for example, `https://unifi.example.invalid`) and key during installation/configuration. Accept the Python dependency prompt if you trust the plugin. Restart the active Hermes gateway/session if required and enable the `unifi` toolset on trusted platforms only. Before the first release is merged, install the reviewed feature branch locally by following Hermes' directory-plugin documentation rather than installing the default branch.
@@ -22,12 +22,14 @@ The plugin is opt-in. Enable only in the profiles that need network access; conf
 
 ## Configuration
 
-Store credentials in the active Hermes profile's protected environment file; never commit real credentials or paste them into agent messages. Environment values override non-secret plugin settings.
+Set both UNIFI_HOST and UNIFI_API_KEY independently in each profile's Hermes-managed secrets (normally its own .env). Never commit real credentials or paste them into agent messages. For named profiles, use that profile's configuration command, not the default profile. The plugin resolves the active profile through Hermes at each call and builds its profile-owned secret mapping without launch-process fallback. It does not consult os.environ, a sibling profile, or a host/key from plugin YAML. Hermes-managed administrator secret policy still applies. Missing or invalid host/key, or a missing/mismatched routed profile scope, fails before the HTTP client is created. Optional profile environment values override non-secret settings in the same profile.
+
+For example, Claudio and Hephaestus can point to the same local UX7 while using independently issued Network Integration keys. If Hephaestus has no key, Claudio's key must never be used on its behalf. Do not configure a shared UniFi key via managed global secret policy if strict per-agent credentials are required.
 
 | Environment variable | Default | Purpose |
 | --- | --- | --- |
-| UNIFI_HOST | required | Administrator-configured HTTPS origin, without path, query or credentials |
-| UNIFI_API_KEY | required | API key; environment only |
+| UNIFI_HOST | required | Profile-specific local HTTPS origin, without path, query or credentials |
+| UNIFI_API_KEY | required | Profile-specific Network Integration API key; no Site Manager key |
 | UNIFI_SITE_ID | auto | Optional site UUID restricting site-scoped operations |
 | UNIFI_API_MODE | console | console: /proxy/network/integration/v1; standalone: /integration/v1 |
 | UNIFI_VERIFY_SSL | true | Verify TLS; disabling explicitly is unsafe and not recommended |
@@ -74,11 +76,11 @@ hermes plugins doctor . --ci
 hermes plugins validate . --install-deps
 ```
 
-Run the Hermes checks in a trusted development environment with a recent Hermes installation; registration should never contact the network. Unit tests use mocked HTTP responses and fake credentials. The first verified CI run passed 62 tests with 92% branch-aware coverage on Python 3.11 and 3.14. The checked-in uv.lock was resolved by uv in CI. To refresh it, run `uv lock` and review the changes.
+Run the Hermes checks in a trusted development environment with a recent Hermes installation; registration should never contact the network. Unit tests use mocked HTTP responses and fake credentials. CI runs mocked unit tests on Python 3.11 and 3.14 and a separate two-profile regression against the pinned Hermes runtime. The checked-in uv.lock was resolved by uv in CI. To refresh it, run `uv lock` and review the changes.
 
 ### Live smoke test (manual)
 
-With a dedicated key and trusted CA, install in a non-production profile and call list sites, status, devices, one device's details and stats, clients, networks, Wi-Fi and diagnostics. Compare counts and a sample of values with the Network UI; verify unsupported endpoints and address filtering. Confirm no write requests and no credentials in logs or tool outputs. Revoke the test key afterward. This must be done on each supported Network version; UX7 compatibility has not yet been established.
+With a dedicated local Network Integration key and trusted CA, install in a non-production profile and call list sites, status, devices, one device's details and stats, clients, networks, Wi-Fi and diagnostics. Compare counts and a sample of values with the Network UI; verify unsupported endpoints and address filtering. Confirm no write requests and no credentials in logs or tool outputs. Revoke the test key afterward. This must be done on each supported Network version; UX7 compatibility has not yet been established.
 
 ## API compatibility and references
 

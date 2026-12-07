@@ -90,3 +90,12 @@ def test_standalone_and_options():
     assert settings.prefix == "/integration/v1/"
     assert settings.include_addresses
     assert settings.ssl_context() is False
+
+
+def test_settings_never_use_ambient_or_yaml_credentials(monkeypatch):
+    monkeypatch.setenv("UNIFI_HOST", "https://ambient.example.invalid")
+    monkeypatch.setenv("UNIFI_API_KEY", KEY)
+    with pytest.raises(UniFiError, match="active profile"):
+        Settings.load({"host": "https://yaml.example.invalid", "api_key": KEY})
+    with pytest.raises(UniFiError, match="active profile"):
+        Settings.load({"host": "https://yaml.example.invalid"}, {"UNIFI_API_KEY": KEY})

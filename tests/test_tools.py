@@ -18,8 +18,8 @@ class Context:
         self.tools = {}
         self.skills = {}
 
-    def get_config(self):
-        return {}
+    def get_config(self, key, default=None):
+        return default
 
     def register_tool(self, **kwargs):
         self.tools[kwargs["name"]] = kwargs
@@ -29,10 +29,12 @@ class Context:
 
 
 @pytest.fixture
-def registered(plugin, monkeypatch):
-    monkeypatch.setenv("UNIFI_HOST", "https://unifi.example.invalid")
-    monkeypatch.setenv("UNIFI_API_KEY", KEY)
-    monkeypatch.setenv("UNIFI_SITE_ID", SITE)
+def registered(plugin, monkeypatch, profile_runtime):
+    profile_runtime.profiles[profile_runtime.active.get()] = {
+        "UNIFI_HOST": "https://unifi.example.invalid",
+        "UNIFI_API_KEY": KEY,
+        "UNIFI_SITE_ID": SITE,
+    }
     mod = importlib.import_module(plugin.__name__ + ".unifi.client")
     monkeypatch.setattr(mod, "_pace", lambda _: None)
     ctx = Context()
@@ -112,7 +114,9 @@ def test_key_error_is_redacted(registered):
     assert KEY not in output
 
 
-def test_missing_configuration(registered, monkeypatch):
-    monkeypatch.delenv("UNIFI_API_KEY")
-    result = json.loads(registered.tools["unifi_list_sites"]["handler"]({}))
-    assert result["error"]["code"] == "configuration"
+def test_missing_configuration(registered, profile_runtime):
+    profile_runtime.profiles[profile_runtime.active.get()].pop("UNIFI_API_KEY")
+    with respx.mock(assert_all_called=False) as router:
+        result = json.loads(registered.tools["unifi_list_sites"]["handler"]({}))
+        assert result["error"]["code"] == "configuration"
+        assert not router.calls

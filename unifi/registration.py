@@ -6,7 +6,7 @@ from typing import Any, Protocol
 
 
 class PluginContext(Protocol):
-    def get_config(self) -> dict[str, Any]: ...
+    def get_config(self, key: str, default: Any = None) -> Any: ...
 
     def register_tool(
         self, *, name: str, toolset: str, schema: dict[str, Any], handler: Callable[..., str]

@@ -18,16 +18,12 @@ provides_tools:
   - unifi_diagnose
 requires_env:
   - name: UNIFI_API_KEY
-    description: UniFi Network Integration API key created by the controller administrator
+    description: Profile-specific local UniFi Network API key from Settings > Integrations
     secret: true
   - name: UNIFI_HOST
-    description: HTTPS origin of the UniFi console (no path)
+    description: Profile-specific local HTTPS origin of the UniFi console (no path)
     secret: false
 config_schema:
-  host:
-    type: str
-    default: ""
-    description: HTTPS origin of the console; UNIFI_HOST takes precedence.
   site_id:
     type: str
     default: ""

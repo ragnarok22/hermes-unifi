@@ -2,7 +2,7 @@
 
 import json
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from typing import Any
 
 from pydantic import ValidationError
@@ -18,11 +18,11 @@ from .schemas import (
     SitePageArguments,
 )
 from .client import Client
-from .config import Settings
 from .diagnostics import diagnose
 from .exceptions import UniFiError
 from .models import Record, sanitize
 from .network import Network
+from .profile import ConfigReader, profile_settings
 
 _LOG = logging.getLogger(__name__)
 LIST_KINDS = {
@@ -31,7 +31,6 @@ LIST_KINDS = {
     "unifi_list_networks": "networks",
     "unifi_list_wifi": "wifi",
 }
-ConfigProvider = Callable[[], Mapping[str, Any]]
 
 
 def execute(name: str, args: Arguments, network: Network) -> Record:
@@ -54,11 +53,11 @@ def execute(name: str, args: Arguments, network: Network) -> Record:
     raise UniFiError("invalid_arguments", "Unknown UniFi operation.")
 
 
-def make_handler(name: str, get_config: ConfigProvider) -> Callable[..., str]:
+def make_handler(name: str, get_config: ConfigReader) -> Callable[..., str]:
     def handler(args: dict[str, Any], **kwargs: Any) -> str:
         try:
             parsed = TOOLS[name][1].model_validate(args)
-            settings = Settings.load(get_config())
+            settings = profile_settings(get_config)
             with Client(settings) as client:
                 result = execute(name, parsed, Network(client))
             result = sanitize(result, settings.api_key.get_secret_value())

@@ -56,6 +56,8 @@ jobs:
           path: hermes-upstream
       - name: Install Hermes using its own lock and overrides
         run: uv sync --project hermes-upstream --locked --no-dev --python 3.14
+      - name: Verify real Hermes profile isolation
+        run: uv run --project hermes-upstream --locked --no-dev python "$GITHUB_WORKSPACE/tests/hermes_profile_contract.py"
       - name: Validate native plugin registration
         run: uv run --project hermes-upstream --locked --no-dev hermes plugins doctor "$GITHUB_WORKSPACE" --ci
       - name: Validate catalog contract
