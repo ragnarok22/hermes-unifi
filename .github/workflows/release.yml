@@ -22,7 +22,7 @@ jobs:
         run: |
           uv run ruff check .
           uv run ruff format --check .
-          uv run pyright
+          uv run ty check
       - name: Release coverage gate
         run: uv run pytest --cov --cov-fail-under=90
       - name: Check version tag

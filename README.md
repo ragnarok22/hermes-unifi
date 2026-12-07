@@ -62,13 +62,13 @@ The bundled `hermes-unifi:network-troubleshooting` skill guides the agent throug
 
 ## Development
 
-Python 3.11+ and [uv](https://docs.astral.sh/uv/) are required.
+Python 3.11+ and [uv](https://docs.astral.sh/uv/) are required. Development uses Ruff for linting and formatting and [ty](https://docs.astral.sh/ty/) for type checking. All development tools are installed by uv from the lockfile.
 
 ```sh
 uv sync --locked
 uv run ruff check .
 uv run ruff format --check .
-uv run pyright
+uv run ty check
 uv run pytest --cov
 hermes plugins doctor . --ci
 hermes plugins validate . --install-deps
