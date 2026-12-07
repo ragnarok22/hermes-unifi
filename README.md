@@ -1,70 +1,92 @@
 # Hermes UniFi
 
-Native, read-only UniFi Network tools for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Inspect devices, clients, VLANs, Wi-Fi broadcasts and available telemetry without deploying a separate server, MCP service or database.
+Read-only [UniFi Network](https://ui.com/) integration for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Monitor your local network using the official Integration API, without an extra server, MCP service or database.
 
-**Status:** v0.1.0 development preview. The official Integration API is used; no legacy endpoints, cloud access or write operations. Real-console compatibility must be verified before production use.
+> **Development preview (v0.1.0):** Runtime contract tested against Hermes v0.23.6. Live-console compatibility is not yet verified.
 
-## Installation
+## Features
 
-1. In your local UniFi Network application on the gateway (for example, a UX7), open **Settings → Integrations**, consult the documentation for the installed version, and generate a Network Integration API key. Use a dedicated least-privileged key where the controller supports that scope. This is not a Site Manager API key: the plugin connects directly to the console over local HTTPS and does not call api.ui.com.
-2. Install and configure the native plugin for each intended Hermes profile (example: hephaestus). Use a compatible Hermes release (the runtime contract is tested against v0.23.6):
+- Monitor gateways, switches, access points and connected clients.
+- Inspect networks, VLANs, Wi-Fi broadcasts and device statistics.
+- Diagnose device health with a built-in troubleshooting skill.
+- Keep credentials isolated per Hermes profile.
+
+## Quick start
+
+### 1. Get your UniFi credentials
+
+**`UNIFI_HOST`** — The local HTTPS address of your UniFi console, reachable from Hermes (e.g. `https://unifi.example.com` or `https://192.168.1.1`). Do not include an API path.
+
+**`UNIFI_API_KEY`** — Generate a key on your console:
+
+1. Sign in to your local UniFi console and open **Network**.
+2. Open **Integrations** (under **Settings** or **Control Plane**, depending on your version).
+3. Select **Create API Key**, name it `hermes-unifi` and copy the key securely. It is shown only once.
+
+Use the local Network Integration API, not the cloud Site Manager API at `api.ui.com`. See the [official UniFi API guide](https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API).
+
+### 2. Install and configure
+
+Replace `my-profile` with your Hermes profile name:
 
 ```sh
-hermes -p hephaestus plugins install https://github.com/ragnarok22/hermes-unifi
-hermes -p hephaestus plugins list
-hermes -p hephaestus plugins config hermes-unifi
-hermes -p hephaestus plugins enable hermes-unifi
+hermes -p my-profile plugins install https://github.com/ragnarok22/hermes-unifi
+hermes -p my-profile plugins config hermes-unifi
+hermes -p my-profile plugins enable hermes-unifi
 ```
 
-Provide the HTTPS origin (for example, `https://unifi.example.invalid`) and key during installation/configuration. Accept the Python dependency prompt if you trust the plugin. Restart the active Hermes gateway/session if required and enable the `unifi` toolset on trusted platforms only. Before the first release is merged, install the reviewed feature branch locally by following Hermes' directory-plugin documentation rather than installing the default branch.
+Enter your host and API key when prompted. Accept the dependency installation if you trust the plugin. Enable the `unifi` toolset on your intended platform and restart the Hermes gateway or session if needed.
 
-The plugin is opt-in. Enable only in the profiles that need network access; confirm platform toolset settings before enabling on group or public channels. A key may have broader privileges than this plugin's GET-only transport.
+For the default profile, omit `-p my-profile`.
+
+### 3. Ask Hermes
+
+- "Which devices are offline on my UniFi network?"
+- "List my connected clients and VLANs."
+- "Check my access points for health issues."
 
 ## Configuration
 
-Set literal UNIFI_HOST and UNIFI_API_KEY values independently in each profile's own Hermes-managed .env. Never commit real credentials or paste them into agent messages. For named profiles, use that profile's configuration command, not the default profile. The plugin resolves the active profile through Hermes at each call and builds its profile-owned secret mapping without launch-process fallback. It does not consult os.environ, a sibling profile, or a host/key from plugin YAML. The plugin uses Hermes' own dotenv parser to verify that both required values are explicitly present in that profile and match its resolved secret mapping. Shared managed overrides, references to other credentials, and cross-profile dotenv symlinks are refused. Missing or invalid host/key, or a missing/mismatched routed profile scope, fails before the HTTP client is created. Optional profile environment values override non-secret settings in the same profile.
+Set the two required variables as literal values in the active profile's own Hermes-managed `.env` (see [example](.env.example)):
 
-For example, Claudio and Hephaestus can point to the same local UX7 while using independently issued Network Integration keys. If Hephaestus has no key, Claudio's key must never be used on its behalf. Do not configure UniFi credentials as shared managed overrides. The local Network API does not use api.ui.com.
+```dotenv
+UNIFI_HOST=https://unifi.example.com
+UNIFI_API_KEY=your-local-api-key
+```
 
-| Environment variable | Default | Purpose |
+| Variable | Default | Description |
 | --- | --- | --- |
-| UNIFI_HOST | required | Profile-specific local HTTPS origin, without path, query or credentials |
-| UNIFI_API_KEY | required | Profile-specific Network Integration API key; no Site Manager key |
-| UNIFI_SITE_ID | auto | Optional site UUID restricting site-scoped operations |
-| UNIFI_API_MODE | console | console: /proxy/network/integration/v1; standalone: /integration/v1 |
-| UNIFI_VERIFY_SSL | true | Verify TLS; disabling explicitly is unsafe and not recommended |
-| UNIFI_CA_BUNDLE | system/default trust | Optional trusted PEM CA bundle path |
-| UNIFI_TIMEOUT | 10 | Per HTTP timeout in seconds, 1–20 |
-| UNIFI_INCLUDE_ADDRESSES | false | Include explicit client/device IP and MAC fields |
+| `UNIFI_HOST` | Required | Local HTTPS origin |
+| `UNIFI_API_KEY` | Required | Local Network Integration API key |
+| `UNIFI_SITE_ID` | Auto | Site UUID, discovered with `unifi_list_sites` |
+| `UNIFI_API_MODE` | `console` | `console` or `standalone`, if supported by your Network installation |
+| `UNIFI_VERIFY_SSL` | `true` | Verify TLS certificates |
+| `UNIFI_CA_BUNDLE` | Default trust | Trusted PEM CA bundle for private PKI |
+| `UNIFI_TIMEOUT` | `10` | HTTP timeout in seconds (1–20) |
+| `UNIFI_INCLUDE_ADDRESSES` | `false` | Include explicit IP and MAC fields |
 
-Use a certificate whose subject matches the configured hostname and a trusted CA. For private PKI, supply a trusted CA bundle, not an arbitrary downloaded certificate. If more than one site exists and no site is configured, the agent must select a UUID returned by the site list. Site discovery lists the sites visible to the API key; the configured UUID restricts site-scoped calls, not key permissions.
+Keep TLS verification enabled and use a hostname or IP matching the certificate. Configure credentials separately for each profile; shared overrides and process-environment fallbacks are not supported. Never commit credentials or share them in agent messages. The API key may have broader permissions than the plugin's read-only tools.
 
-## Tools
+## Available tools
 
 | Tool | Description |
 | --- | --- |
-| unifi_status | Application version, inventory counts, sampled device states and firmware |
-| unifi_list_sites | Discover local sites and UUIDs |
-| unifi_list_devices | Adopted device inventory |
-| unifi_get_device | Device details, uplink, ports and radios |
-| unifi_device_stats | Latest device statistics |
-| unifi_list_clients | Currently connected clients |
-| unifi_get_client | Connected client details |
-| unifi_list_networks | Network and VLAN inventory |
-| unifi_list_wifi | Wi-Fi broadcasts and security type, never passwords |
-| unifi_diagnose | Evidence-based bounded device inspection |
+| `unifi_status` | Network overview |
+| `unifi_list_sites` | Sites and UUIDs |
+| `unifi_list_devices` | Adopted devices |
+| `unifi_get_device` | Device details |
+| `unifi_device_stats` | Latest device statistics |
+| `unifi_list_clients` | Connected clients |
+| `unifi_get_client` | Client details |
+| `unifi_list_networks` | Networks and VLANs |
+| `unifi_list_wifi` | Wi-Fi broadcasts (no passwords) |
+| `unifi_diagnose` | Bounded device health checks |
 
-List tools accept offset and limit (1–100, default 25). If more data is available, continue from next_offset. Device and client detail tools require their API UUIDs, not MAC addresses or display names. Diagnostics examine at most ten devices per invocation and include coverage, errors and next_offset. Snapshot counts can change between pages.
-
-### Diagnostics
-
-Rules flag non-online device state, firmware availability, CPU ≥85%, memory ≥90%, uptime under one hour, radio TX retries ≥30%, and an active link below the port's advertised maximum. Thresholds are heuristics, not vendor health guarantees. A slower link may be expected for its peer. Missing metrics, errors and sampling are explicitly reported. Signal strength, actual RF interference, Internet reachability, historical health and active probes are outside the current API-based scope.
-
-The bundled `hermes-unifi:network-troubleshooting` skill guides the agent through safe diagnosis.
+List tools support pagination; detail tools use API UUIDs, not MAC addresses. Diagnostics use snapshot-based heuristics, not active probes or historical monitoring. If multiple sites are available, select a site UUID or configure `UNIFI_SITE_ID`.
 
 ## Development
 
-Python 3.11+ and [uv](https://docs.astral.sh/uv/) are required. Development uses Ruff for linting and formatting and [ty](https://docs.astral.sh/ty/) for type checking. All development tools are installed by uv from the lockfile.
+Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync --locked
@@ -76,29 +98,16 @@ hermes plugins doctor . --ci
 hermes plugins validate . --install-deps
 ```
 
-Run the Hermes checks in a trusted development environment with a recent Hermes installation; registration should never contact the network. Unit tests use mocked HTTP responses and fake credentials. CI runs mocked unit tests on Python 3.11 and 3.14 and a separate two-profile regression against the pinned Hermes runtime. The checked-in uv.lock was resolved by uv in CI. To refresh it, run `uv lock` and review the changes.
-
-### Live smoke test (manual)
-
-With a dedicated local Network Integration key and trusted CA, install in a non-production profile and call list sites, status, devices, one device's details and stats, clients, networks, Wi-Fi and diagnostics. Compare counts and a sample of values with the Network UI; verify unsupported endpoints and address filtering. Confirm no write requests and no credentials in logs or tool outputs. Revoke the test key afterward. This must be done on each supported Network version; UX7 compatibility has not yet been established.
-
-## API compatibility and references
-
-- [Official UniFi API overview](https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API)
-- [UniFi Network API v10.0.162](https://developer.ui.com/network/v10.0.162)
-- [Network API v10.3.58 OpenAPI rendering](https://altered-tech.github.io/unifi-openapi-specs/network/v10.3.58/openapi.html)
-- [Hermes native plugin developer guide](https://github.com/NousResearch/hermes-agent/blob/main/website/docs/developer-guide/plugins/index.md)
-
-The controller's locally published integration specification is authoritative. Older versions may not have Network or WiFi Broadcast endpoints. Unsupported or missing resources return safe errors instead of silently falling back to undocumented APIs.
+Tests use mocked HTTP responses. Before production use, verify the tools against your local console with a dedicated test key and trusted TLS certificate. The locally published API specification is authoritative; older Network versions may lack some endpoints.
 
 ## Roadmap
 
-- v0.1 — local read-only monitoring, inventory and deterministic diagnostics.
-- v0.2 — Site Manager API, multiple controllers, available WAN metrics and change reporting.
-- v0.3 — explicitly authorized administrative actions, audit and safety controls.
-- v0.4 — configuration diff, preview, rollback where supported, and guarded writes.
-- v1.0 — verified compatibility matrix, release process and Hermes catalog submission.
+- Multi-console monitoring, Site Manager API and WAN metrics.
+- Explicitly authorized administrative actions with audit controls.
+- Configuration previews, rollback and verified compatibility.
 
-UniFi Protect and Access may become separate modules later.
+## Resources
 
-See [SECURITY.md](SECURITY.md) for security boundaries and [CHANGELOG.md](CHANGELOG.md) for changes. Licensed under MIT.
+- [UniFi Network API](https://developer.ui.com/network/v10.0.162)
+- [Hermes plugin developer guide](https://github.com/NousResearch/hermes-agent/blob/main/website/docs/developer-guide/plugins/index.md)
+- [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
