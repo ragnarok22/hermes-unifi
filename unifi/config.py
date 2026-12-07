@@ -94,7 +94,9 @@ class Settings(BaseModel):
         try:
             return ssl.create_default_context(cafile=self.ca_bundle)
         except (OSError, ValueError):
-            raise UniFiError("configuration", "Unable to load the configured TLS CA bundle.") from None
+            raise UniFiError(
+                "configuration", "Unable to load the configured TLS CA bundle."
+            ) from None
 
     @classmethod
     def load(

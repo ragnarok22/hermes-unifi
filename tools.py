@@ -64,7 +64,9 @@ def make_handler(name: str, get_config: ConfigProvider) -> Callable[..., str]:
             result = sanitize(result, settings.api_key.get_secret_value())
             return json.dumps({"success": True, "data": result}, allow_nan=False)
         except ValidationError:
-            error = UniFiError("invalid_arguments", "Invalid tool arguments. Check the tool schema.")
+            error = UniFiError(
+                "invalid_arguments", "Invalid tool arguments. Check the tool schema."
+            )
         except UniFiError as exc:
             error = exc
         except Exception:

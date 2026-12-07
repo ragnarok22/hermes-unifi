@@ -4,9 +4,6 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
 
-from .schemas import TOOLS, schema
-from .tools import make_handler
-
 
 class PluginContext(Protocol):
     def get_config(self) -> dict[str, Any]: ...
@@ -19,6 +16,9 @@ class PluginContext(Protocol):
 
 
 def register(ctx: PluginContext) -> None:
+    from .schemas import TOOLS, schema
+    from .tools import make_handler
+
     for name in TOOLS:
         ctx.register_tool(
             name=name,

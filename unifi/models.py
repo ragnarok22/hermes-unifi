@@ -31,8 +31,10 @@ class Page(BaseModel):
 
 
 def scalar(value: Any) -> bool:
-    return value is None or isinstance(value, (str, bool, int)) or (
-        isinstance(value, float) and math.isfinite(value)
+    return (
+        value is None
+        or isinstance(value, (str, bool, int))
+        or (isinstance(value, float) and math.isfinite(value))
     )
 
 
@@ -99,7 +101,7 @@ def sanitize(value: Any, secret: str) -> Any:
         safe = value.replace(secret, "[redacted]") if secret else value
         return "".join(c for c in safe if c.isprintable())[:256]
     if isinstance(value, dict):
-        return {k: sanitize(v, secret) for k, v in value.items()}
+        return {sanitize(k, secret): sanitize(v, secret) for k, v in value.items()}
     if isinstance(value, list):
         return [sanitize(v, secret) for v in value]
     return value

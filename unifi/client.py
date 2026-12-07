@@ -91,14 +91,19 @@ class Client:
                         501: ("unsupported", "This endpoint is unsupported by the controller."),
                     }.get(status, ("http_error", "UniFi returned an unexpected HTTP status."))
                     if 300 <= status < 400:
-                        code, message = "redirect", "UniFi redirect refused; verify the configured origin."
+                        code, message = (
+                            "redirect",
+                            "UniFi redirect refused; verify the configured origin.",
+                        )
                     raise UniFiError(code, message)
                 body = bytearray()
                 for chunk in response.iter_bytes():
                     if time.monotonic() >= self.deadline:
                         raise UniFiError("deadline", "UniFi operation reached its time budget.")
                     if len(body) + len(chunk) > _MAX_RESPONSE:
-                        raise UniFiError("response_too_large", "UniFi response exceeded the size limit.")
+                        raise UniFiError(
+                            "response_too_large", "UniFi response exceeded the size limit."
+                        )
                     body.extend(chunk)
             payload = json.loads(body)
         except httpx.TimeoutException:
@@ -123,9 +128,7 @@ class Client:
             if requested <= 0:
                 break
             try:
-                page = Page.model_validate(
-                    self.get(route, {"offset": cursor, "limit": requested})
-                )
+                page = Page.model_validate(self.get(route, {"offset": cursor, "limit": requested}))
             except ValidationError:
                 raise UniFiError("invalid_response", "Invalid UniFi pagination envelope.") from None
             page.verify(cursor, requested)

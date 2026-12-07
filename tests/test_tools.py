@@ -85,15 +85,18 @@ def test_every_handler(registered):
         assert all(call.request.method == "GET" for call in router.calls)
 
 
-@pytest.mark.parametrize(("name", "args"), [
-    ("unifi_list_sites", {"url": "https://evil.invalid"}),
-    ("unifi_list_devices", {"limit": 1000}),
-    ("unifi_list_devices", {"offset": -1}),
-    ("unifi_list_devices", {"limit": "25"}),
-    ("unifi_get_device", {"device_id": "../../admin"}),
-    ("unifi_get_device", {}),
-    ("unifi_diagnose", {"max_devices": 99}),
-])
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("unifi_list_sites", {"url": "https://evil.invalid"}),
+        ("unifi_list_devices", {"limit": 1000}),
+        ("unifi_list_devices", {"offset": -1}),
+        ("unifi_list_devices", {"limit": "25"}),
+        ("unifi_get_device", {"device_id": "../../admin"}),
+        ("unifi_get_device", {}),
+        ("unifi_diagnose", {"max_devices": 99}),
+    ],
+)
 def test_invalid_arguments(registered, name, args):
     with respx.mock(assert_all_called=False) as router:
         output = json.loads(registered.tools[name]["handler"](args))

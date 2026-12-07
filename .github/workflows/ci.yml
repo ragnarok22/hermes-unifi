@@ -26,6 +26,12 @@ jobs:
           else
             uv sync --python "${{ matrix.python }}"
           fi
+      - name: Export first resolved lock for review
+        if: matrix.python == '3.11'
+        run: |
+          echo 'UNIFI_LOCK_BEGIN'
+          cat uv.lock
+          echo 'UNIFI_LOCK_END'
       - name: Lint
         run: uv run ruff check .
       - name: Format
@@ -53,11 +59,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - name: Install Python
-        run: uv python install 3.14
-      - name: Install pinned upstream Hermes
-        run: uv tool install --python 3.14 --with 'httpx>=0.28,<1' --with 'pydantic>=2.10,<3' --from 'git+https://github.com/NousResearch/hermes-agent.git@b18f78ef500a252a64349bf48109e280bddc3b6b' hermes-agent
+      - name: Checkout stable Hermes source
+        uses: actions/checkout@v4
+        with:
+          repository: NousResearch/hermes-agent
+          ref: a6d60eda2aa6d0bf59189a79647ca8e35600a141
+          path: hermes-upstream
+      - name: Install Hermes using its own lock and overrides
+        run: uv sync --project hermes-upstream --locked --no-dev --python 3.14
       - name: Validate native plugin registration
-        run: hermes plugins doctor . --ci
+        run: uv run --project hermes-upstream --locked --no-dev hermes plugins doctor "$GITHUB_WORKSPACE" --ci
       - name: Validate catalog contract
-        run: hermes plugins validate . --install-deps
+        run: uv run --project hermes-upstream --locked --no-dev hermes plugins validate "$GITHUB_WORKSPACE" --install-deps

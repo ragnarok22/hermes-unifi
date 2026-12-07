@@ -12,8 +12,12 @@ KEY = "fake-test-key"
 def test_environment_precedence_and_secret():
     settings = Settings.load(
         {"host": "https://unused.example.invalid", "timeout": 8, "api_key": "wrong"},
-        {"UNIFI_HOST": "https://unifi.example.invalid/", "UNIFI_API_KEY": KEY,
-         "UNIFI_SITE_ID": SITE, "UNIFI_TIMEOUT": "3"},
+        {
+            "UNIFI_HOST": "https://unifi.example.invalid/",
+            "UNIFI_API_KEY": KEY,
+            "UNIFI_SITE_ID": SITE,
+            "UNIFI_TIMEOUT": "3",
+        },
     )
     assert settings.host == "https://unifi.example.invalid"
     assert settings.site_id == SITE
@@ -25,13 +29,21 @@ def test_environment_precedence_and_secret():
     assert KEY not in settings.model_dump_json()
 
 
-@pytest.mark.parametrize("host", [
-    "http://example.invalid", "https://user:password@example.invalid",
-    "https://example.invalid/admin", "https://example.invalid?x=1",
-    "https://example.invalid#fragment", "https://example.invalid:bad",
-    "https://example.invalid\\@evil.invalid", "https://example.invalid/%2f",
-    "https://", "https://example.invalid\n",
-])
+@pytest.mark.parametrize(
+    "host",
+    [
+        "http://example.invalid",
+        "https://user:password@example.invalid",
+        "https://example.invalid/admin",
+        "https://example.invalid?x=1",
+        "https://example.invalid#fragment",
+        "https://example.invalid:bad",
+        "https://example.invalid\\@evil.invalid",
+        "https://example.invalid/%2f",
+        "https://",
+        "https://example.invalid\n",
+    ],
+)
 def test_invalid_origins(host):
     with pytest.raises(UniFiError) as exc:
         Settings.load(environ={"UNIFI_HOST": host, "UNIFI_API_KEY": KEY})
@@ -58,17 +70,23 @@ def test_config_site_and_ca_validation():
     settings = Settings.load(environ={**env, "UNIFI_CA_BUNDLE": "/nonexistent/ca.pem"})
     with pytest.raises(UniFiError, match="CA bundle"):
         settings.ssl_context()
-    settings = Settings.load(environ={**env, "UNIFI_VERIFY_SSL": "false", "UNIFI_CA_BUNDLE": "/fake"})
+    settings = Settings.load(
+        environ={**env, "UNIFI_VERIFY_SSL": "false", "UNIFI_CA_BUNDLE": "/fake"}
+    )
     with pytest.raises(UniFiError, match="Do not combine"):
         settings.ssl_context()
 
 
 def test_standalone_and_options():
-    settings = Settings.load(environ={
-        "UNIFI_HOST": "https://example.invalid:8443", "UNIFI_API_KEY": KEY,
-        "UNIFI_API_MODE": "standalone", "UNIFI_INCLUDE_ADDRESSES": "true",
-        "UNIFI_VERIFY_SSL": "false",
-    })
+    settings = Settings.load(
+        environ={
+            "UNIFI_HOST": "https://example.invalid:8443",
+            "UNIFI_API_KEY": KEY,
+            "UNIFI_API_MODE": "standalone",
+            "UNIFI_INCLUDE_ADDRESSES": "true",
+            "UNIFI_VERIFY_SSL": "false",
+        }
+    )
     assert settings.prefix == "/integration/v1/"
     assert settings.include_addresses
     assert settings.ssl_context() is False

@@ -42,9 +42,12 @@ class Network:
         )
 
     def listing(self, site: str, kind: str, offset: int, limit: int) -> Record:
-        route = {"devices": "devices", "clients": "clients", "networks": "networks", "wifi": "wifi/broadcasts"}[
-            kind
-        ]
+        route = {
+            "devices": "devices",
+            "clients": "clients",
+            "networks": "networks",
+            "wifi": "wifi/broadcasts",
+        }[kind]
         return self._list(f"sites/{canonical_uuid(site)}/{route}", kind, offset, limit)
 
     def detail(self, site: str, kind: str, identifier: str) -> Record:

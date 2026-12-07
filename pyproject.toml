@@ -43,7 +43,8 @@ pythonpath = ["."]
 
 [tool.coverage.run]
 branch = true
-source = ["unifi", "schemas", "tools"]
+source = ["."]
+omit = ["tests/*", ".venv/*"]
 
 [tool.coverage.report]
 show_missing = true

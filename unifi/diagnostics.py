@@ -34,7 +34,9 @@ def assess(device: Record, detail: Record, stats: Record) -> tuple[list[Record],
     if not isinstance(state, str):
         missing.append("device_state")
     elif state != "ONLINE":
-        add("device_not_online", "warning", {"state": state}, "Check power and uplink connectivity.")
+        add(
+            "device_not_online", "warning", {"state": state}, "Check power and uplink connectivity."
+        )
     firmware = device.get("firmwareUpdatable")
     if firmware is True:
         add("firmware_available", "info", {}, "Review release notes before scheduling an update.")
@@ -55,7 +57,12 @@ def assess(device: Record, detail: Record, stats: Record) -> tuple[list[Record],
     if uptime is None or uptime < 0:
         missing.append("uptimeSec")
     elif uptime < 3600:
-        add("recent_start", "info", {"uptimeSec": uptime}, "Check whether the recent boot was expected.")
+        add(
+            "recent_start",
+            "info",
+            {"uptimeSec": uptime},
+            "Check whether the recent boot was expected.",
+        )
 
     radios = stats.get("radios", [])
     valid_retries = False
@@ -120,9 +127,7 @@ def diagnose(network: Network, site: str, offset: int, max_devices: int) -> Reco
                     errors.append({"resource": resource, **exc.as_dict()})
         observations, missing = assess(device, detail, stats)
         findings.extend(observations)
-        coverage.append(
-            {"device_id": identifier, "unavailable_checks": missing, "errors": errors}
-        )
+        coverage.append({"device_id": identifier, "unavailable_checks": missing, "errors": errors})
     return {
         "site_id": site,
         "total_devices": inventory["total_count"],
