@@ -1,9 +1,10 @@
 name: hermes-unifi
-version: "0.1.0"
+version: "0.1.1"
 description: Read-only UniFi Network inventory, monitoring and diagnostics using the official local API.
 author: ragnarok22
 license: MIT
 homepage: https://github.com/ragnarok22/hermes-unifi
+update_url: https://github.com/ragnarok22/hermes-unifi/releases/latest/download/latest.yml
 tags: [unifi, network, monitoring, homelab]
 provides_tools:
   - unifi_status
