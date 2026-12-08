@@ -7,6 +7,8 @@
 - Add an explicit agent selector using Hermes registry-routed RPC, with profile assertions and actionable configuration, permission and connection errors.
 - Automatically load views on panel open, agent/site selection, navigation and pagination, remembering only the chosen agent route. Retain manual refresh and reject stale responses after agent/gateway switches.
 - Present readable overview metrics, device and client details, radio statistics, inventory and diagnostics; keep raw JSON in optional technical details.
+- Refactor Desktop into typed React views, reusable components, hooks and a scoped RPC client.
+- Adopt Hermes' native UI kit for buttons, badges, agent selection, tabs, scrolling, loading, empty and error states; use host theme utilities without a separate CSS runtime. Ship a reproducible single-file ESM bundle, with TypeScript, Biome and React component tests in CI.
 - Add Desktop contract checks; live Desktop acceptance remains pending. No changes to the existing agent tool names or connection modes.
 
 ## [0.2.0] — 2026-12-08
