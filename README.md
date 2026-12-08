@@ -109,10 +109,10 @@ read-only tools and profile configuration as Telegram and CLI.
 2. In Desktop, open **Capabilities → Plugins**, rescan, and enable the UniFi desktop half.
    For a remote backend, install the desktop half on the machine running Desktop
    using the reviewed release's source (the backend alone cannot copy it remotely).
-3. Open **UniFi** from the sidebar. Choose the agent where UniFi is configured from the **Agent** menu, select a view and press **Refresh**. Opening a chat is not enough to select an agent for the panel.
+3. Open **UniFi** from the sidebar. Choose the agent where UniFi is configured from the **Agent** menu, and the Overview loads automatically. Tabs, site selection, details and pagination load automatically; use **Refresh** for a new snapshot. Desktop remembers only your explicitly selected agent route and revalidates it when reopening. Opening a chat is not enough to select an agent for the panel.
    Select a Network site from the Sites view if your profile has several. If RPC is unavailable, update and enable the agent plugin on that backend and restart its gateway.
 
-The page requests data only on explicit actions, never sends keys to the frontend,
+The page loads on opening and navigation (no background UniFi polling), never sends keys to the frontend,
 and discards results when the selected agent or gateway changes. Requests use Hermes' registry-routed native plugin RPC, not the active gateway's REST scope. No network settings can be
 edited from this page. Desktop live acceptance is pending for v0.3.0.
 

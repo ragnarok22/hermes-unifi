@@ -23,8 +23,7 @@ The optional desktop half uses Hermes' authenticated, registry-routed plugin JSO
 Only fixed, read-only views are exposed. The frontend selects an authorized route descriptor from Hermes' registry. The backend profile parameter is an identity assertion,
 not a profile selector; the backend resolves settings using Hermes' active request scope
 and existing profile checks. The frontend does not receive keys, make UniFi requests,
-store snapshots persistently or submit agent prompts automatically. Refreshes are user
-initiated. Desktop and its hosted-profile routing still require live acceptance.
+store snapshots persistently or submit agent prompts automatically. Reads are triggered by opening the panel with a previously chosen, revalidated route, selecting an agent, navigation or manual refresh. Only the explicitly chosen route identity is stored, never inventory or credentials. No background UniFi polling is performed. Desktop and its hosted-profile routing still require live acceptance.
 
 ## Reporting a vulnerability
 

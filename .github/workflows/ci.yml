@@ -82,6 +82,8 @@ jobs:
           fi
       - name: Check Desktop plugin JavaScript syntax
         run: node --input-type=module --check < desktop/plugin.js
+      - name: Test Desktop presentation and navigation
+        run: node --test tests/desktop_ui.test.mjs
       - name: Verify Desktop API contract in Hermes runtime
         run: uv run --project hermes-upstream --locked --no-dev python "$GITHUB_WORKSPACE/tests/hermes_desktop_contract.py"
       - name: Verify real Hermes profile isolation
