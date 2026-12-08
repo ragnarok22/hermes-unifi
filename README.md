@@ -27,10 +27,10 @@ Use the local Network Integration API, not the cloud Site Manager API at `api.ui
 
 ### 2. Install and configure
 
-Replace `my-profile` with your Hermes profile name:
+Open [the latest stable release](https://github.com/ragnarok22/hermes-unifi/releases/latest) and copy its pinned installation command. Replace `my-profile` with your Hermes profile name and `<release-sha>` with the release's full commit SHA:
 
 ```sh
-hermes -p my-profile plugins install https://github.com/ragnarok22/hermes-unifi
+hermes -p my-profile plugins install ragnarok22/hermes-unifi --ref <release-sha>
 hermes -p my-profile plugins config hermes-unifi
 hermes -p my-profile plugins enable hermes-unifi
 ```
@@ -44,6 +44,23 @@ For the default profile, omit `-p my-profile`.
 - "Which devices are offline on my UniFi network?"
 - "List my connected clients and VLANs."
 - "Check my access points for health issues."
+
+## Updates
+
+**Pinned installations (recommended):** Hermes keeps a plugin installed with `--ref` on that exact commit. To upgrade or roll back, select a published release and reinstall with its full SHA:
+
+```sh
+hermes -p my-profile plugins install ragnarok22/hermes-unifi --force --ref <release-sha>
+```
+
+**Tracked installations (opt-in):** Starting with plugin v0.1.1, Hermes 0.23.6 can use the HTTPS [stable update feed](https://github.com/ragnarok22/hermes-unifi/releases/latest/download/latest.yml). An unpinned Git install initially clones the default branch, which may contain unreleased code. Subsequent feed-based updates select the published commit; this does not guarantee a stable initial install.
+
+```sh
+hermes -p my-profile plugins check-updates
+hermes -p my-profile plugins update hermes-unifi
+```
+
+If Hermes reports a new or changed feed URL, review it before running `hermes -p my-profile plugins trust-update-url hermes-unifi`. Pinned installations remain pinned and do not follow the feed. Restart the relevant session or gateway after updating.
 
 ## Configuration
 
@@ -104,7 +121,7 @@ hermes plugins doctor . --ci
 hermes plugins validate . --install-deps
 ```
 
-CI runs unit tests on Python 3.11 and 3.14, the Hermes profile contract, plugin validation and a locked dependency vulnerability audit. Version tags trigger verification before GitHub Release publication.
+CI runs unit tests on Python 3.11 and 3.14, the Hermes profile contract, plugin validation and a locked dependency vulnerability audit. Version tags trigger verification before GitHub Release publication. Each new stable release includes exact-SHA installation commands and a `latest.yml` asset, uploaded before publication.
 
 Before production use, verify the tools against your own console with a dedicated key and trusted TLS certificate. The installed Network API specification is authoritative; other versions and standalone deployments have not been live-tested.
 

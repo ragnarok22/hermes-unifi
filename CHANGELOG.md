@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1] — Unreleased
+
+- Add a Hermes-native stable update feed via GitHub Release assets.
+- Generate exact-commit installation and upgrade commands in release notes.
+- Publish verified releases with the feed already attached; preserve existing releases.
+- Document pinned and tracked installation behavior. No network tool or credential changes.
+
 ## [0.1.0] — 2026-12-08
 
 - Native Hermes toolset with ten read-only UniFi Network tools.

@@ -57,6 +57,29 @@ jobs:
           path: hermes-upstream
       - name: Install Hermes using its own lock and overrides
         run: uv sync --project hermes-upstream --locked --no-dev --python 3.14
+      - name: Verify stable update feed against Hermes parser
+        shell: bash
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          sha=$(git rev-parse HEAD)
+          uv run --project hermes-upstream --locked --no-dev python "$GITHUB_WORKSPACE/.github/scripts/release_metadata.py" --tag "v$version" --sha "$sha" --output "$RUNNER_TEMP/release-metadata"
+          uv run --project hermes-upstream --locked --no-dev python - "$RUNNER_TEMP/release-metadata" "$version" "$sha" <<'PY'
+          import sys
+          from pathlib import Path
+          from hermes_cli.plugins_updates import parse_feed_yml
+          directory, version, sha = sys.argv[1:]
+          feed = parse_feed_yml((Path(directory) / "latest.yml").read_text())
+          assert feed["version"] == version
+          assert feed["artifacts"]["git"] == sha
+          assert feed["min_hermes"] == "0.23.6"
+          notes = (Path(directory) / "release-notes.md").read_text()
+          assert f"--ref {sha}" in notes
+          assert f"--force --ref {sha}" in notes
+          PY
+          if uv run --project hermes-upstream --locked --no-dev python "$GITHUB_WORKSPACE/.github/scripts/release_metadata.py" --tag v999.999.999 --sha "$sha" --output "$RUNNER_TEMP/invalid-release"; then
+            echo "Mismatched version unexpectedly accepted" >&2
+            exit 1
+          fi
       - name: Verify real Hermes profile isolation
         run: uv run --project hermes-upstream --locked --no-dev python "$GITHUB_WORKSPACE/tests/hermes_profile_contract.py"
       - name: Validate native plugin registration
