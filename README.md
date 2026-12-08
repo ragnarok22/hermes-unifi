@@ -1,5 +1,7 @@
 # Hermes UniFi
 
+![Hermes Agent + UniFi](assets/hermes-unifi-banner.svg)
+
 Monitor and troubleshoot your UniFi network with [Hermes Agent](https://github.com/NousResearch/hermes-agent), locally or through the cloud. No extra server or MCP service required.
 
 - Check devices, connected clients, Wi-Fi, VLANs and network health.
