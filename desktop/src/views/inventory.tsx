@@ -31,11 +31,39 @@ export function Inventory({
   const [filter, setFilter] = useState('all')
   const searchable = view === 'devices' || view === 'clients'
   const needle = query.trim().toLocaleLowerCase()
-  const rows = searchable ? sourceRows.filter(row => {
-    if (needle && ![row.name, row.model, row.ipAddress, row.macAddress, row.type].some(value => value?.toLocaleLowerCase().includes(needle))) return false
-    return filter === 'all' || (view === 'devices' && (filter === 'other' ? row.state !== 'ONLINE' && row.state !== 'OFFLINE' : row.state === filter)) || (view === 'clients' && row.type === filter)
-  }) : sourceRows
-  const filters = view === 'devices' ? [['all', 'All'], ['ONLINE', 'Online'], ['OFFLINE', 'Offline'], ['other', 'Other']] : [['all', 'All'], ...Array.from(new Set(sourceRows.map(row => row.type).filter((type): type is string => !!type))).map(type => [type, human(type)])]
+  const rows = searchable
+    ? sourceRows.filter((row) => {
+        if (
+          needle &&
+          ![row.name, row.model, row.ipAddress, row.macAddress, row.type].some((value) =>
+            value?.toLocaleLowerCase().includes(needle),
+          )
+        )
+          return false
+        return (
+          filter === 'all' ||
+          (view === 'devices' &&
+            (filter === 'other'
+              ? row.state !== 'ONLINE' && row.state !== 'OFFLINE'
+              : row.state === filter)) ||
+          (view === 'clients' && row.type === filter)
+        )
+      })
+    : sourceRows
+  const filters =
+    view === 'devices'
+      ? [
+          ['all', 'All'],
+          ['ONLINE', 'Online'],
+          ['OFFLINE', 'Offline'],
+          ['other', 'Other'],
+        ]
+      : [
+          ['all', 'All'],
+          ...Array.from(
+            new Set(sourceRows.map((row) => row.type).filter((type): type is string => !!type)),
+          ).map((type) => [type, human(type)]),
+        ]
   const name = (row: InventoryRow) => display(row.name)
   let columns: Column<InventoryRow>[] = []
   let action: ((row: InventoryRow) => ReactNode) | undefined
@@ -43,7 +71,15 @@ export function Inventory({
     case 'sites':
       columns = [['Site', name], ...optionalColumn(rows, 'internalReference', 'Reference')]
       action = (row) =>
-        row.id ? (row.id === selectedSite ? <Badge variant="success">Selected</Badge> : <Button onClick={() => onSelect(row.id!, row.name)}>Use site</Button>) : EMPTY
+        row.id ? (
+          row.id === selectedSite ? (
+            <Badge variant="success">Selected</Badge>
+          ) : (
+            <Button onClick={() => onSelect(row.id!, row.name)}>Use site</Button>
+          )
+        ) : (
+          EMPTY
+        )
       break
     case 'devices':
       columns = [
@@ -61,7 +97,19 @@ export function Inventory({
             </Badge>
           ),
         ],
-        ['Firmware', (row) => <span className="font-mono text-xs">{display(row.firmwareVersion)}{row.firmwareUpdatable === true && <Badge variant="warn" title="Firmware update available">Update</Badge>}</span>],
+        [
+          'Firmware',
+          (row) => (
+            <span className="font-mono text-xs">
+              {display(row.firmwareVersion)}
+              {row.firmwareUpdatable === true && (
+                <Badge variant="warn" title="Firmware update available">
+                  Update
+                </Badge>
+              )}
+            </span>
+          ),
+        ],
         ...optionalColumn(rows, 'ipAddress', 'IP address'),
         ...optionalColumn(rows, 'macAddress', 'MAC address'),
       ]
@@ -159,12 +207,41 @@ export function Inventory({
       ]
       break
   }
-  return <div className="flex min-w-0 flex-col gap-2">
-    {searchable && <div className="flex flex-wrap items-center gap-2">
-      <Input type="search" aria-label="Search this page" placeholder={view === 'devices' ? 'Name, model, IP or MAC' : 'Name, IP or MAC'} value={query} onChange={event => setQuery(event.target.value)} style={{ minWidth: 150, maxWidth: 270, flex: '1 1 180px' }} />
-      {filters.map(([id, label]) => <Button key={id} variant={filter === id ? 'secondary' : 'ghost'} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</Button>)}
-      <span className="ml-auto text-xs text-muted-foreground" title="Search and filters apply to the loaded page only">{rows.length} / {sourceRows.length} · This page only</span>
-    </div>}
-    {searchable && sourceRows.length > 0 && !rows.length ? <EmptyState title="No matches" /> : <DataTable rows={rows} columns={columns} action={action} />}
-  </div>
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      {searchable && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            type="search"
+            aria-label="Search this page"
+            placeholder={view === 'devices' ? 'Name, model, IP or MAC' : 'Name, IP or MAC'}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            style={{ minWidth: 150, maxWidth: 270, flex: '1 1 180px' }}
+          />
+          {filters.map(([id, label]) => (
+            <Button
+              key={id}
+              variant={filter === id ? 'secondary' : 'ghost'}
+              aria-pressed={filter === id}
+              onClick={() => setFilter(id)}
+            >
+              {label}
+            </Button>
+          ))}
+          <span
+            className="ml-auto text-xs text-muted-foreground"
+            title="Search and filters apply to the loaded page only"
+          >
+            {rows.length} / {sourceRows.length} · This page only
+          </span>
+        </div>
+      )}
+      {searchable && sourceRows.length > 0 && !rows.length ? (
+        <EmptyState title="No matches" />
+      ) : (
+        <DataTable rows={rows} columns={columns} action={action} />
+      )}
+    </div>
+  )
 }

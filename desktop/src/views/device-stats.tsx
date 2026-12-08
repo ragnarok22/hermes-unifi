@@ -13,7 +13,12 @@ export function DeviceStats({ data }: { data: ViewData }) {
         <RingGauge label="CPU utilization" value={data.cpuUtilizationPct} />
         <RingGauge label="Memory utilization" value={data.memoryUtilizationPct} />
       </div>
-      <Metrics items={[[ 'Uptime', duration(data.uptimeSec)], ['Load average', number(data.loadAverage1Min), '1 min']]} />
+      <Metrics
+        items={[
+          ['Uptime', duration(data.uptimeSec)],
+          ['Load average', number(data.loadAverage1Min), '1 min'],
+        ]}
+      />
       <Section title="Uplink traffic">
         <Metrics
           items={[

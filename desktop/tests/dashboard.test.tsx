@@ -204,9 +204,16 @@ test('native UI states and selected tabs follow the loading lifecycle', async ()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
 })
 
-
 test('overview status bar distinguishes the unsampled remainder', async () => {
-  host.requestProfile.mockResolvedValue({ success: true, data: { device_count: 10, devices_sampled: 4, device_states_in_sample: { ONLINE: 3, OFFLINE: 1 }, device_states_complete: false } })
+  host.requestProfile.mockResolvedValue({
+    success: true,
+    data: {
+      device_count: 10,
+      devices_sampled: 4,
+      device_states_in_sample: { ONLINE: 3, OFFLINE: 1 },
+      device_states_complete: false,
+    },
+  })
   const h = harness(routeKey(remote))
   await h.ready()
   await h.flush()
@@ -215,20 +222,38 @@ test('overview status bar distinguishes the unsampled remainder', async () => {
 })
 
 test('device search and filters are page-local; details keep the loaded inventory', async () => {
-  host.requestProfile.mockResolvedValue({ success: true, data: { count: 2, total_count: 50, data: [{ id: 'device-one', name: 'Gateway', state: 'ONLINE' }, { id: 'device-two', name: 'Switch', state: 'OFFLINE' }] } })
+  host.requestProfile.mockResolvedValue({
+    success: true,
+    data: {
+      count: 2,
+      total_count: 50,
+      data: [
+        { id: 'device-one', name: 'Gateway', state: 'ONLINE' },
+        { id: 'device-two', name: 'Switch', state: 'OFFLINE' },
+      ],
+    },
+  })
   const h = harness(routeKey(remote))
   await h.ready()
   h.click('Devices')
   await h.flush()
   const before = host.requestProfile.mock.calls.length
-  fireEvent.change(screen.getByRole('searchbox', { name: 'Search this page' }), { target: { value: 'switch' } })
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search this page' }), {
+    target: { value: 'switch' },
+  })
   expect(screen.queryByText('Gateway')).toBeNull()
   expect(screen.getByText('Switch')).toBeTruthy()
   expect(host.requestProfile).toHaveBeenCalledTimes(before)
-  host.requestProfile.mockResolvedValue({ success: true, data: { name: 'Switch', state: 'OFFLINE' } })
+  host.requestProfile.mockResolvedValue({
+    success: true,
+    data: { name: 'Switch', state: 'OFFLINE' },
+  })
   h.click('Details')
   await h.flush()
-  expect(host.requestProfile.mock.lastCall?.[2]).toMatchObject({ view: 'device', identifier: 'device-two' })
+  expect(host.requestProfile.mock.lastCall?.[2]).toMatchObject({
+    view: 'device',
+    identifier: 'device-two',
+  })
   expect(screen.getByText('Inventory · last loaded page')).toBeTruthy()
   expect(screen.getByText('Device information')).toBeTruthy()
   h.choose(other)

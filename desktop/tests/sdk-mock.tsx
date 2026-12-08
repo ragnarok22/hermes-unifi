@@ -38,7 +38,9 @@ export function Button({ loading, variant, size, children, disabled, ...props }:
     </button>
   )
 }
-export function Input(props: ComponentProps<'input'>) { return <input {...props} /> }
+export function Input(props: ComponentProps<'input'>) {
+  return <input {...props} />
+}
 export function Badge({ variant, size, ...props }: BadgeProps) {
   return <span data-slot="badge" data-variant={variant} data-size={size} {...props} />
 }
