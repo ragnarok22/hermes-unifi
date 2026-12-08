@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.0] — Unreleased
+## [0.1.0] — 2026-12-08
 
 - Native Hermes toolset with ten read-only UniFi Network tools.
 - Official local Integration API client, pagination, safe error mapping and bounded requests.
@@ -9,4 +9,7 @@
 - Profile-owned host and API key resolution with no ambient fallback; missing credentials fail before HTTP client creation.
 - uv-managed development dependencies, Ruff linting and formatting, ty type checking, mocked tests, CI and documentation.
 
-Live-console testing and stable Hermes compatibility verification remain release gates.
+- Functional acceptance: all ten tools passed against UX7 / UniFi Network 10.6.109 with Hermes Agent 0.23.6, including Telegram. The test used a temporary TLS verification exception; production TLS was not approved and verification was restored.
+- Automated locked dependency audit and tag-driven GitHub Release publication.
+
+Known limitation: self-signed or hostname-mismatched certificates fail with default TLS verification. Configure trusted TLS before production use.

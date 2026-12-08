@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The 0.1 development series is read-only and experimental. Use a recent patched Hermes runtime and UniFi Network installation. No real-console compatibility or security certification is claimed.
+The 0.1 series is read-only. Functional compatibility was verified on UX7 with UniFi Network 10.6.109 and Hermes Agent 0.23.6, including Telegram, using a temporary TLS exception. Production TLS was not approved in that environment; verification was restored. Use a patched runtime, dedicated key and trusted TLS in production. No independent security certification is claimed.
 
 ## Security boundaries
 

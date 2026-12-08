@@ -2,7 +2,7 @@
 
 Read-only [UniFi Network](https://ui.com/) integration for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Monitor your local network using the official Integration API, without an extra server, MCP service or database.
 
-> **Development preview (v0.1.0):** Runtime contract tested against Hermes v0.23.6. Live-console compatibility is not yet verified.
+> **v0.1.0:** Local read-only monitoring. All ten tools were functionally verified on a UniFi Express 7 (UX7), UniFi Network 10.6.109 and Hermes Agent 0.23.6, including a Telegram session. The live test used a temporary TLS verification exception; it does not establish production TLS readiness.
 
 ## Features
 
@@ -67,6 +67,12 @@ UNIFI_API_KEY=your-local-api-key
 
 Keep TLS verification enabled and use a hostname or IP matching the certificate. Configure credentials separately for each profile; shared overrides and process-environment fallbacks are not supported. Never commit credentials or share them in agent messages. The API key may have broader permissions than the plugin's read-only tools.
 
+### TLS and self-signed certificates
+
+If the console uses a self-signed certificate, configure a trusted CA or independently verified certificate with `UNIFI_CA_BUNDLE`. The certificate must also match the hostname or IP in `UNIFI_HOST` (an IP requires an IP SAN). Trusting a certificate alone does not fix a name mismatch.
+
+`UNIFI_VERIFY_SSL=false` disables server identity verification and can expose the API key to interception. Use only for explicitly authorized, temporary testing, never for production. Restore verification after testing.
+
 ## Available tools
 
 | Tool | Description |
@@ -93,16 +99,18 @@ uv sync --locked
 uv run ruff check .
 uv run ruff format --check .
 uv run ty check
-uv run pytest --cov
+uv run pytest --cov --cov-fail-under=90
 hermes plugins doctor . --ci
 hermes plugins validate . --install-deps
 ```
 
-Tests use mocked HTTP responses. Before production use, verify the tools against your local console with a dedicated test key and trusted TLS certificate. The locally published API specification is authoritative; older Network versions may lack some endpoints.
+CI runs unit tests on Python 3.11 and 3.14, the Hermes profile contract, plugin validation and a locked dependency vulnerability audit. Version tags trigger verification before GitHub Release publication.
+
+Before production use, verify the tools against your own console with a dedicated key and trusted TLS certificate. The installed Network API specification is authoritative; other versions and standalone deployments have not been live-tested.
 
 ## Roadmap
 
-- Multi-console monitoring, Site Manager API and WAN metrics.
+- v0.2: Cloud Connector and Site Manager APIs, local/cloud selection, safe local fallback and multi-console monitoring.
 - Explicitly authorized administrative actions with audit controls.
 - Configuration previews, rollback and verified compatibility.
 
