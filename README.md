@@ -113,7 +113,7 @@ Profile `.env` settings take precedence over optional plugin settings. See [all 
 The dashboard uses the same read-only tools and profile configuration as Telegram and CLI.
 
 1. Install and enable the agent plugin on the intended backend/profile.
-2. In Desktop, open **Hermes Market** and install or enable the UniFi desktop half from the same release (older Desktop layouts may use **Capabilities → Plugins**).
+2. In Desktop, open **Hermes Market → Install from Git**, enter `ragnarok22/hermes-unifi`, and choose **Desktop**. This plugin is not the catalog entry named `unifi`, which belongs to a different repository. Review the [v0.3.0 release](https://github.com/ragnarok22/hermes-unifi/releases/tag/v0.3.0); select its exact revision if your installer supports pinning.
    For a remote backend, install the desktop half on the machine running Desktop
    using the reviewed release's source (the backend alone cannot copy it remotely).
 3. Open **UniFi** from the sidebar. Choose the agent where UniFi is configured from the **Agent** menu, and the Overview loads automatically. Sidebar navigation, site selection, details and pagination load automatically; use **Refresh** for a new snapshot. Desktop remembers only your explicitly selected agent route and revalidates it when reopening. Opening a chat is not enough to select an agent for the panel.
