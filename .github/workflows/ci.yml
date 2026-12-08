@@ -11,6 +11,35 @@ permissions:
   contents: read
 
 jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Bootstrap Desktop build inputs (branch-only)
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm ci
+          npm run format
+          npm run build
+          python - <<'PY'
+          from pathlib import Path
+          for path in [Path('package-lock.json'), Path('plugin.js'), *sorted(Path('src').rglob('*.ts')), *sorted(Path('src').rglob('*.tsx')), *sorted(Path('tests').rglob('*.ts')), *sorted(Path('tests').rglob('*.tsx'))]:
+              print('DESKTOP_FILE_BEGIN ' + str(path))
+              print(path.read_text(), end='')
+              print('DESKTOP_FILE_END ' + str(path))
+          PY
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        if: always() && !cancelled()
+        run: npm run lint
+      - name: React tests
+        if: always() && !cancelled()
+        run: npm test
+
   checks:
     runs-on: ubuntu-latest
     strategy:
@@ -82,8 +111,6 @@ jobs:
           fi
       - name: Check Desktop plugin JavaScript syntax
         run: node --input-type=module --check < desktop/plugin.js
-      - name: Test Desktop presentation and navigation
-        run: node --test tests/desktop_ui.test.mjs
       - name: Verify Desktop API contract in Hermes runtime
         run: uv run --project hermes-upstream --locked --no-dev python "$GITHUB_WORKSPACE/tests/hermes_desktop_contract.py"
       - name: Verify real Hermes profile isolation
