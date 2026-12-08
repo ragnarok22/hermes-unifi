@@ -17,7 +17,6 @@ IDENTITY_KEYS = (
     "UNIFI_CLOUD_API_KEY",
     "UNIFI_CLOUD_HOST_ID",
     "UNIFI_CONNECTION_MODE",
-    "UNIFI_SITE_ID",
 )
 PROFILE_ENV_KEYS = (*IDENTITY_KEYS, *(f"UNIFI_{key.upper()}" for key in OPTION_KEYS))
 
@@ -82,6 +81,10 @@ def profile_settings(get_config: ConfigReader, *, manager: bool = False) -> Conn
     mode = environ.get("UNIFI_CONNECTION_MODE", "local")
     if mode not in ("local", "cloud", "auto"):
         raise UniFiError("configuration", "UNIFI_CONNECTION_MODE must be local, cloud or auto.")
+    if environ.get("UNIFI_API_KEY") and environ.get("UNIFI_API_KEY") == environ.get(
+        "UNIFI_CLOUD_API_KEY"
+    ):
+        raise UniFiError("configuration", "Local and cloud API keys must be different.")
     redactions = tuple(
         environ[name] for name in ("UNIFI_API_KEY", "UNIFI_CLOUD_API_KEY") if environ.get(name)
     )
@@ -103,10 +106,9 @@ def profile_settings(get_config: ConfigReader, *, manager: bool = False) -> Conn
         not cloud.site_id
         or local.site_id != cloud.site_id
         or not local.verify_ssl
-        or local.api_key == cloud.api_key
     ):
         raise UniFiError(
             "configuration",
-            "Auto mode requires an explicit common site UUID, separate keys and verified local TLS.",
+            "Auto mode requires an explicit common site UUID and verified local TLS.",
         )
     return Connection(cloud, local, redactions)

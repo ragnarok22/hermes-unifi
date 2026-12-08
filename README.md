@@ -104,7 +104,7 @@ Keep TLS verification enabled and use a hostname or IP matching the certificate.
 - **cloud**: set `UNIFI_CLOUD_API_KEY`, use `unifi_list_cloud_hosts` to discover the console ID, then set `UNIFI_CLOUD_HOST_ID`. All ten Network tools use Cloud Connector; UniFi OS firmware 5.0.3+ and appropriate console access are required.
 - **auto**: configure both separate keys, the matching local console and cloud host ID, and the same explicit Network site UUID in `UNIFI_SITE_ID`. Local TLS must be trusted. Cloud is tried first; only confirmed connectivity errors, cloud read timeout, or HTTP 502/503/504 permit fallback. Both endpoints are checked for the configured UUID; authentication, permissions, generic connection/TLS errors, and invalid data never trigger fallback. Site Manager discovery never falls back.
 
-Cloud TLS verification cannot be disabled. The Site Manager and Network site identifiers are not interchangeable. Cloud discovery works before a host ID is configured; the cloud account must have appropriate access. Discovery is bounded to 200 records; incomplete results are marked.
+Cloud TLS verification cannot be disabled. Never reuse the same key for local and cloud access; matching configured keys are rejected. The Site Manager and Network site identifiers are not interchangeable. Cloud discovery works before a host ID is configured; the cloud account must have appropriate access. Discovery is bounded to 200 records; incomplete results are marked.
 
 ### TLS and self-signed certificates
 

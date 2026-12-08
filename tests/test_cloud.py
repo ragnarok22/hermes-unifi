@@ -287,3 +287,14 @@ def test_cloud_origin_and_route_restrictions():
             api.get("info")
         with pytest.raises(UniFiError, match="read-only"):
             api.get("https://other.invalid")
+
+
+@pytest.mark.parametrize("mode", ["local", "cloud", "auto"])
+def test_same_key_cannot_cross_transport(cloud_runtime, mode):
+    env, invoke, _ = cloud_runtime
+    auto(env)
+    env["UNIFI_CONNECTION_MODE"] = mode
+    env["UNIFI_API_KEY"] = CLOUD_KEY
+    with respx.mock(assert_all_called=False) as router:
+        assert invoke()["error"]["code"] == "configuration"
+        assert not router.calls
