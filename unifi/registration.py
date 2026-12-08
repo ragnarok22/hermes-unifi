@@ -16,6 +16,7 @@ class PluginContext(Protocol):
 
 
 def register(ctx: PluginContext) -> None:
+    from .desktop import read_view_rpc
     from .schemas import TOOLS, schema
     from .tools import make_handler
 
@@ -26,6 +27,10 @@ def register(ctx: PluginContext) -> None:
             schema=schema(name),
             handler=make_handler(name, ctx.get_config),
         )
+    # Desktop uses the native profile-routed RPC; old/test contexts remain headless.
+    register_rpc = getattr(ctx, "register_rpc", None)
+    if callable(register_rpc):
+        register_rpc("desktop.view", read_view_rpc)
     ctx.register_skill(
         "network-troubleshooting",
         Path(__file__).parent.parent / "skills" / "network-troubleshooting" / "SKILL.md",

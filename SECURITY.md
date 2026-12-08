@@ -19,8 +19,8 @@ Acceptance applies only to the tested read-only cloud path. It is not a global c
 
 ## Desktop (v0.3.0)
 
-The optional desktop half uses Hermes' authenticated, profile-aware plugin API namespace.
-Only fixed, read-only views are exposed. The requested profile is an identity assertion,
+The optional desktop half uses Hermes' authenticated, registry-routed plugin JSON-RPC namespace (`plugin.hermes-unifi.desktop.view`). The existing scoped REST route is retained for compatibility with development builds.
+Only fixed, read-only views are exposed. The frontend selects an authorized route descriptor from Hermes' registry. The backend profile parameter is an identity assertion,
 not a profile selector; the backend resolves settings using Hermes' active request scope
 and existing profile checks. The frontend does not receive keys, make UniFi requests,
 store snapshots persistently or submit agent prompts automatically. Refreshes are user

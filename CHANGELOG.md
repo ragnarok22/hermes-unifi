@@ -3,8 +3,9 @@
 ## [0.3.0] — Unreleased
 
 - Add an opt-in native Hermes Desktop page for network inventory, device/client details, Site Manager and diagnostics.
-- Reuse the existing read-only tool handlers through profile-aware, namespace-scoped GET routes; keep all credentials on the backend.
-- Support manual refresh, site selection, pagination and stale-response rejection on gateway/profile switches.
+- Reuse the existing read-only tool handlers through profile-aware, namespace-scoped plugin RPC (with the original read-only REST route retained); keep all credentials on the backend.
+- Add an explicit agent selector using Hermes registry-routed RPC, with profile assertions and actionable configuration, permission and connection errors.
+- Support manual refresh, site selection, pagination and stale-response rejection on agent/gateway switches.
 - Add Desktop contract checks; live Desktop acceptance remains pending. No changes to the existing agent tool names or connection modes.
 
 ## [0.2.0] — 2026-12-08

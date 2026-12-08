@@ -9,7 +9,7 @@ import pytest
 import respx
 
 from test_tools import DEVICE, SITE, envelope
-from unifi.desktop import VIEWS, read_view
+from unifi.desktop import VIEWS, read_view, read_view_rpc
 
 BASE = "https://unifi.example.invalid/proxy/network/integration/v1/"
 KEY = "fake-desktop-key"
@@ -75,3 +75,43 @@ def test_desktop_errors_do_not_echo_exceptions(runtime):
         result = read_view("overview", "claudio")
         assert result["error"]["code"] == "internal_error"
         assert KEY not in str(result)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {},
+        {"view": "sites", "profile": "claudio", "offset": True},
+        {"view": "sites", "profile": "claudio", "offset": -1},
+        {"view": "sites", "profile": "../hephaestus"},
+        {"view": "sites", "profile": "claudio", "host": "https://example.invalid"},
+        {"view": "sites", "profile": "claudio", "api_key": KEY},
+    ],
+)
+def test_rpc_refuses_invalid_arguments_without_calling_tools(runtime, params):
+    with patch("unifi.desktop.make_handler") as handler:
+        assert read_view_rpc(params)["error"]["code"] == "invalid_arguments"
+        handler.assert_not_called()
+
+
+def test_rpc_never_selects_credentials_from_requested_profile(runtime):
+    with respx.mock(assert_all_called=True) as router:
+        route = router.get(BASE + "sites").mock(
+            return_value=httpx.Response(200, json=envelope([{"id": SITE, "name": KEY}]))
+        )
+        assert read_view_rpc({"view": "sites", "profile": "hephaestus"})["error"]["code"] == (
+            "profile_scope"
+        )
+        assert not route.called
+        result = read_view_rpc({"view": "sites", "profile": "claudio"})
+        assert result["success"]
+        assert KEY not in str(result)
+        assert route.calls[0].request.headers["X-API-Key"] == KEY
+        runtime.active.set(runtime.hephaestus)
+        assert read_view_rpc({"view": "sites", "profile": "claudio"})["error"]["code"] == (
+            "profile_scope"
+        )
+        assert read_view_rpc({"view": "sites", "profile": "hephaestus"})["error"]["code"] == (
+            "configuration"
+        )
+        assert len(route.calls) == 1
