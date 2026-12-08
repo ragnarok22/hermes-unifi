@@ -1,12 +1,13 @@
 """Load the actual FastAPI router using the pinned Hermes runtime (no live UniFi)."""
 
 import importlib.util
+from importlib import import_module
 import sys
 from pathlib import Path
 from unittest.mock import patch
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
+FastAPI = import_module("fastapi").FastAPI
+TestClient = import_module("fastapi.testclient").TestClient
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,9 +22,10 @@ def main():
     spec.loader.exec_module(module)
     app = FastAPI()
     app.include_router(module.router, prefix="/api/plugins/hermes-unifi")
-    with TestClient(app) as client, patch.object(
-        module, "read_view", return_value={"success": True, "data": {}}
-    ) as read:
+    with (
+        TestClient(app) as client,
+        patch.object(module, "read_view", return_value={"success": True, "data": {}}) as read,
+    ):
         url = "/api/plugins/hermes-unifi/view/devices"
         result = client.get(url, params={"profile": "hephaestus", "offset": 25})
         assert result.status_code == 200
