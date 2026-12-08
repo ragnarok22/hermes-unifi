@@ -11,6 +11,8 @@ Monitor and troubleshoot your UniFi network with [Hermes Agent](https://github.c
 
 **Requires Hermes Agent 0.23.6+.** Cloud access is available from v0.2.0 and has passed live testing. Automatic local fallback is covered by automated tests but has not been validated on live infrastructure. Install from the [latest stable release](https://github.com/ragnarok22/hermes-unifi/releases/latest).
 
+![Hermes UniFi v0.3.0 overview in Hermes Desktop](assets/screenshots/overview.webp)
+
 ## Install
 
 ### Ask your agent
@@ -122,6 +124,20 @@ The dashboard uses the same read-only tools and profile configuration as Telegra
 The page loads on opening and navigation (no background UniFi polling), never sends keys to the frontend,
 and discards results when the selected agent or gateway changes. Requests use Hermes' registry-routed native plugin RPC, not the active gateway's REST scope. No network settings can be
 edited from this page. The maintainer confirmed live remote-cloud reads and visually accepted the final Desktop layout on December 8, 2026. Automated tests cover profile isolation; a complete live cross-profile acceptance run and clean-install acceptance have not been documented.
+
+### Desktop screenshots
+
+**Device inventory** — search and filter adopted devices.
+
+![UniFi device inventory with IP and MAC addresses redacted](assets/screenshots/devices.webp)
+
+**Device statistics** — CPU, memory, uptime, uplink traffic and radio metrics.
+
+![UniFi device statistics with IP and MAC addresses redacted](assets/screenshots/device-statistics.webp)
+
+**Diagnostics** — findings and missing checks from a controller snapshot.
+
+![UniFi diagnostics with device IDs redacted](assets/screenshots/diagnostics.webp)
 
 ## Try it
 
