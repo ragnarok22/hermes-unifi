@@ -1,7 +1,8 @@
+import { Codicon } from '@hermes/plugin-sdk'
 import { Badge, Button } from '../components/primitives'
 import { Metrics } from '../components/metric-card'
 import { ACCENT, STROKE } from '../components/theme'
-import type { ViewData } from '../types'
+import type { DeviceFilter, ViewData } from '../types'
 import { human, isNumber, number } from '../utils/formatters'
 
 const stateColors: Record<string, string> = {
@@ -31,20 +32,21 @@ export function deviceSegments(data: ViewData) {
     })
   return { segments, sampled, total }
 }
-export function Overview({ data, onDevices }: { data: ViewData; onDevices: () => void }) {
+export function Overview({ data, onDevices, onDiagnostics }: { data: ViewData; onDevices: (filter: DeviceFilter) => void; onDiagnostics: () => void }) {
   const { segments, sampled, total } = deviceSegments(data)
-  const online = data.device_states_in_sample
-    ? (data.device_states_in_sample.ONLINE ?? 0)
-    : undefined
+  const states = data.device_states_in_sample
+  const notOnline = Object.entries(states || {}).filter(([state, count]) => state !== 'ONLINE' && state !== 'UNKNOWN' && Number.isInteger(count) && count > 0).reduce((sum, [, count]) => sum + count, 0)
+  const updates = data.firmware_updates_in_sample
+  const partial = data.device_states_complete === false || total > sampled
+  const scopeLabel = partial ? ' in sample' : ''
   return (
     <div className="flex flex-col gap-3">
       <Metrics
         items={[
-          ['Devices', number(data.device_count)],
+          ['Devices', number(data.device_count), notOnline > 0 ? `${number(notOnline)} not online${scopeLabel}` : undefined],
           ['Connected clients', number(data.connected_client_count)],
-          ['Online', online === undefined ? '—' : `${number(online)} / ${number(sampled)}`],
-          ['Firmware updates', number(data.firmware_updates_in_sample), 'Sample'],
-          ['Network version', data.application?.applicationVersion],
+          ['Firmware updates', number(updates), partial ? 'Sample' : undefined],
+          ['UniFi Network', data.application?.applicationVersion],
         ]}
       />
       <section className="flex flex-col gap-3 rounded-lg border border-(--ui-stroke-secondary) p-3">
@@ -53,7 +55,7 @@ export function Overview({ data, onDevices }: { data: ViewData; onDevices: () =>
           {data.device_states_complete === false && (
             <Badge variant="warn">{`Sample: ${number(sampled)} of ${number(total)}`}</Badge>
           )}
-          <Button variant="ghost" onClick={onDevices}>
+          <Button variant="ghost" onClick={() => onDevices('all')}>
             View devices →
           </Button>
         </div>
@@ -88,6 +90,14 @@ export function Overview({ data, onDevices }: { data: ViewData; onDevices: () =>
           <span className="text-xs text-muted-foreground">No device status reported</span>
         )}
       </section>
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold">Worth a look</h3>
+        <div className="overflow-hidden rounded-lg border border-(--ui-stroke-secondary)">
+          {notOnline > 0 && <OverviewAction icon="warning" tone="warn" title={`${notOnline} not online${scopeLabel}`} button="Show offline devices" onClick={() => onDevices('not-online')} />}
+          {isNumber(updates) && updates > 0 && <OverviewAction icon="cloud-download" tone="info" title={`${updates} firmware update${updates === 1 ? '' : 's'}${scopeLabel}`} button="Show firmware updates" onClick={() => onDevices('updates')} />}
+          <OverviewAction icon="pulse" title="Check device health" button="Diagnose" onClick={onDiagnostics} last />
+        </div>
+      </section>
       {data.note && (
         <p title={data.note} className="text-xs text-muted-foreground">
           Snapshot only · Internet connectivity not tested
@@ -95,4 +105,14 @@ export function Overview({ data, onDevices }: { data: ViewData; onDevices: () =>
       )}
     </div>
   )
+}
+
+function OverviewAction({ icon, title, button, onClick, tone, last }: {
+  icon: string; title: string; button: string; onClick: () => void; tone?: 'warn' | 'info'; last?: boolean
+}) {
+  return <div className="flex items-center gap-3 p-3" style={{ borderBottom: last ? undefined : '1px solid var(--ui-stroke-secondary)' }}>
+    <span className={tone === 'warn' ? 'text-amber-500' : tone === 'info' ? 'text-primary' : 'text-muted-foreground'}><Codicon name={icon} size="1rem" /></span>
+    <span className="mr-auto min-w-0 font-medium">{title}</span>
+    <Button variant="secondary" onClick={onClick} aria-label={button}>{button === 'Diagnose' ? 'Diagnose' : 'Show'} <Codicon name="arrow-right" /></Button>
+  </div>
 }

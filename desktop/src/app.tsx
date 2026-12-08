@@ -1,21 +1,20 @@
 import {
   ScrollArea,
-  Tabs,
-  TabsList,
-  TabsTrigger,
+  Codicon,
   gatewayActivationEpoch,
   icons,
   type PluginContext,
 } from '@hermes/plugin-sdk'
-import { useId, useRef, useState, type MutableRefObject } from 'react'
+import { useRef, useState, type MutableRefObject } from 'react'
 import { errorMessage } from './api/errors'
 import { routeKey } from './api/unifi'
 import { AgentSelector } from './components/agent-selector'
 import { Badge, Button, Heading, TechnicalData } from './components/primitives'
+import { SectionSidebar, useCompactLayout } from './components/section-sidebar'
 import { NoAgent, ViewError, ViewLoading } from './components/view-states'
 import { useAgents } from './hooks/use-agents'
 import { useUniFiQuery } from './hooks/use-unifi-query'
-import { tabs, type DetailView, type View, type ViewData, type Selection } from './types'
+import { tabs, type DetailView, type DeviceFilter, type Tab, type View, type ViewData, type Selection } from './types'
 import { date, display } from './utils/formatters'
 import { ClientDetail } from './views/client-detail'
 import { DeviceDetail } from './views/device-detail'
@@ -35,18 +34,21 @@ function ViewContent({
   data,
   change,
   site,
+  onDevices,
 }: {
   view: View
   data: ViewData
   change: (next: Partial<Selection>) => void
   site: string
+  onDevices: (filter: DeviceFilter) => void
 }) {
   switch (view) {
     case 'overview':
       return (
         <Overview
           data={data}
-          onDevices={() => change({ view: 'devices', offset: 0, identifier: '', detailName: '' })}
+          onDevices={onDevices}
+          onDiagnostics={() => change({ view: 'diagnostics', offset: 0, identifier: '', detailName: '' })}
         />
       )
     case 'device-stats':
@@ -116,12 +118,13 @@ function Dashboard({
     epoch,
     invalidation,
   )
-  const panelId = useId()
   const { view } = active
   const title = titles[view] || tabs.find(([id]) => id === view)?.[1] || view
   const detail = view === 'device' || view === 'device-stats' || view === 'client'
   const activeTab = view === 'client' ? 'clients' : detail ? 'devices' : view
-  const activeCount = data?.total_count ?? data?.count
+  const { container, compact } = useCompactLayout()
+  const [collapsed, setCollapsed] = useState(false)
+  const [deviceFilter, setDeviceFilter] = useState<DeviceFilter>('all')
   const [inventory, setInventory] = useState<{
     view: 'devices' | 'clients'
     data: ViewData
@@ -146,6 +149,10 @@ function Dashboard({
       setInventory(null)
     change(next)
   }
+  function navigateSection(id: Tab, filter: DeviceFilter = 'all') {
+    setDeviceFilter(id === 'devices' ? filter : 'all')
+    navigate({ view: id, offset: 0, identifier: '', detailName: '' })
+  }
   function openDetail(target: DetailView, identifier: string, name?: string) {
     if (data && (view === 'devices' || view === 'clients')) {
       setInventory({ view, data, offset: active.offset, site: active.site, epoch })
@@ -161,10 +168,10 @@ function Dashboard({
   const showSplit = !!saved
 
   return (
-    <ScrollArea className="h-full min-h-0 w-full">
-      <main className="mx-auto flex w-full flex-col gap-4 p-4 text-sm" style={{ maxWidth: 1440 }}>
-        <header className="flex flex-wrap items-center gap-2">
+    <div ref={container} className="flex h-full min-h-0 w-full flex-col text-sm" style={{ height: "100%", minHeight: 0 }}>
+        <header className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2" style={{ borderBottom: "1px solid var(--ui-stroke-secondary)" }}>
           <div className="mr-auto flex min-w-0 items-center gap-2">
+            <Codicon name="server" className="text-primary" size="1.1rem" />
             <h1 className="text-base font-semibold">UniFi Network</h1>
             <Badge variant="outline">Read only</Badge>
           </div>
@@ -176,7 +183,7 @@ function Dashboard({
             choose={agents.choose}
           />
           <Button
-            onClick={() => navigate({ view: 'sites', offset: 0, identifier: '', detailName: '' })}
+            onClick={() => navigateSection('sites')}
             disabled={!route}
             title="Choose Network site"
           >
@@ -206,65 +213,17 @@ function Dashboard({
             title="Refresh"
             aria-label="Refresh"
           >
-            <icons.RefreshCw aria-hidden="true" />
+            <icons.RefreshCw aria-hidden="true" />{!compact && "Refresh"}
           </Button>
         </header>
-        {roster.failed && (
-          <ViewError
-            title="Unable to list Hermes agents"
-            description="Check your connection and reload agents."
-            retry={() => void agents.reload()}
-          />
-        )}
-        <Tabs
-          value={activeTab}
-          onValueChange={(id) => {
-            const tab = tabs.find(([key]) => key === id)
-            if (tab && route) navigate({ view: tab[0], offset: 0, identifier: '', detailName: '' })
-          }}
-          className="gap-4"
-        >
-          <TabsList
-            aria-label="UniFi sections"
-            className="h-auto flex-wrap justify-start rounded-none bg-transparent p-0"
-            style={{ borderBottom: '1px solid var(--ui-stroke-secondary)', gap: 4 }}
-          >
-            {tabs.map(([id, label]) => (
-              <TabsTrigger
-                key={id}
-                value={id}
-                aria-label={label}
-                id={`${panelId}-${id}`}
-                aria-controls={panelId}
-                disabled={!route}
-                style={{
-                  background: 'transparent',
-                  boxShadow: 'none',
-                  borderRadius: 0,
-                  borderBottom:
-                    id === activeTab ? '2px solid var(--ui-accent)' : '2px solid transparent',
-                  padding: '8px 10px',
-                  height: 'auto',
-                }}
-              >
-                {label}
-                {id === activeTab &&
-                  !detail &&
-                  typeof activeCount === 'number' &&
-                  (id === 'devices' || id === 'clients') && (
-                    <span className="text-xs text-muted-foreground">{activeCount}</span>
-                  )}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <div
-            id={panelId}
-            role="tabpanel"
-            aria-labelledby={`${panelId}-${activeTab}`}
-            className="flex min-w-0 flex-col gap-4"
-          >
+        <div className="flex min-h-0 flex-1" style={{ minHeight: 0 }}>
+          <SectionSidebar active={activeTab} disabled={!route} compact={compact} collapsed={collapsed} toggle={() => setCollapsed(value => !value)} onNavigate={navigateSection} />
+          <div className="min-w-0 flex-1" style={{ minWidth: 0 }}>
+            <ScrollArea className="h-full min-h-0 w-full">
+              <main className="mx-auto flex min-w-0 flex-col gap-4 p-4" style={{ maxWidth: 1440 }}>
+                {roster.failed && <ViewError title="Unable to list Hermes agents" description="Check your connection and reload agents." retry={() => void agents.reload()} />}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Heading title={detail && active.detailName ? active.detailName : title} />
+              <Heading title={detail && active.detailName ? active.detailName : view === 'sites' ? 'Network sites' : view === 'cloud-hosts' ? 'Consoles' : title} />
               <div className="flex flex-wrap gap-1">
                 {active.site && (
                   <Button
@@ -307,6 +266,8 @@ function Dashboard({
                     selectedSite={active.site}
                     onSelect={() => {}}
                     onDetail={openDetail}
+                    deviceFilter={deviceFilter}
+                    onDeviceFilterChange={setDeviceFilter}
                   />
                 </div>
               )}
@@ -353,7 +314,7 @@ function Dashboard({
                       </p>
                     )}
                     {(!shownInventory || detail) && (
-                      <ViewContent view={view} data={data} change={navigate} site={active.site} />
+                      <ViewContent view={view} data={data} change={navigate} site={active.site} onDevices={filter => navigateSection('devices', filter)} />
                     )}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {!detail && view !== 'overview' && (
@@ -380,9 +341,10 @@ function Dashboard({
                 )}
               </div>
             </div>
+              </main>
+            </ScrollArea>
           </div>
-        </Tabs>
-      </main>
-    </ScrollArea>
+        </div>
+    </div>
   )
 }

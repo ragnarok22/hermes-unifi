@@ -10,6 +10,7 @@ export const tabs = [
   ['cloud-sites', 'Cloud sites'],
 ] as const
 export type Tab = (typeof tabs)[number][0]
+export type DeviceFilter = 'all' | 'ONLINE' | 'OFFLINE' | 'not-online' | 'updates'
 export type DetailView = 'device' | 'device-stats' | 'client'
 export type View = Tab | DetailView
 
@@ -66,6 +67,8 @@ export interface InventoryRow {
   state?: string
   firmwareVersion?: string
   firmwareUpdatable?: boolean
+  adoptedAt?: string
+  uplink?: { rxRateBps?: number; txRateBps?: number; deviceId?: string }
   ipAddress?: string
   macAddress?: string
   type?: string
@@ -139,11 +142,9 @@ export interface ViewData extends InventoryRow {
   loadAverage15Min?: number
   lastHeartbeatAt?: string
   nextHeartbeatAt?: string
-  uplink?: { rxRateBps?: number; txRateBps?: number; deviceId?: string }
   radios?: Radio[]
   ports?: Port[]
   supported?: boolean
-  adoptedAt?: string
   provisionedAt?: string
   features?: string[]
   interfaces_truncated?: boolean
