@@ -5,6 +5,7 @@ import { Metrics } from '../components/metric-card'
 import { Badge, Button, Section } from '../components/primitives'
 import type { ViewData } from '../types'
 import { display, human, number } from '../utils/formatters'
+import { keyedRows } from '../utils/row-keys'
 
 export function Diagnostics({
   data,
@@ -39,15 +40,25 @@ export function Diagnostics({
             return items.length ? (
               <div key={String(label)} className="flex flex-col gap-1">
                 <h3 className="text-xs font-semibold text-muted-foreground">{String(label)}</h3>
-                {items.map((item, i) => (
-                  <details key={i} className="rounded-md border border-(--ui-stroke-secondary) p-2">
+                {keyedRows(items, (item) =>
+                  JSON.stringify([
+                    item.device_id || item.device_name,
+                    item.code,
+                    item.evidence?.port,
+                    item.evidence?.frequencyGHz,
+                  ]),
+                ).map(([key, { device_id: deviceId, device_name: deviceName, ...item }]) => (
+                  <details
+                    key={key}
+                    className="rounded-md border border-(--ui-stroke-secondary) p-2"
+                  >
                     <summary className="cursor-pointer text-sm">
                       <Badge variant={item.severity === 'warning' ? 'warn' : 'muted'}>
                         {human(item.severity)}
                       </Badge>{' '}
                       <strong>{human(item.code)}</strong>{' '}
                       <span className="text-xs text-muted-foreground">
-                        {display(item.device_name || item.device_id)}
+                        {display(deviceName || deviceId)}
                       </span>
                     </summary>
                     <div className="mt-2 flex flex-col gap-2">
@@ -60,9 +71,9 @@ export function Diagnostics({
                         ])}
                       />
                       {item.suggestion && <p className="text-xs">{item.suggestion}</p>}
-                      {item.device_id && (
+                      {deviceId && (
                         <div>
-                          <Button onClick={() => onDevice(item.device_id!, item.device_name)}>
+                          <Button onClick={() => onDevice(deviceId, deviceName)}>
                             Open device
                           </Button>
                         </div>
@@ -81,6 +92,7 @@ export function Diagnostics({
         {coverage.length ? (
           <DataTable
             rows={coverage}
+            rowKey={(row) => row.device_id || JSON.stringify(row)}
             columns={[
               ['Device ID', (row) => display(row.device_id)],
               [
@@ -99,8 +111,8 @@ export function Diagnostics({
         <details className="text-xs text-muted-foreground">
           <summary className="cursor-pointer">Limitations</summary>
           <ul className="list-disc pl-5">
-            {(data.limitations || []).map((item, i) => (
-              <li key={i}>{item}</li>
+            {keyedRows(data.limitations || [], (item) => item).map(([key, item]) => (
+              <li key={key}>{item}</li>
             ))}
           </ul>
         </details>

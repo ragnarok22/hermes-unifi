@@ -16,10 +16,9 @@ export const display = (value: unknown): string =>
         ? 'Yes'
         : 'No'
       : String(value)
+const numberFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 })
 export const number = (value: unknown): string =>
-  isNumber(value)
-    ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
-    : EMPTY
+  isNumber(value) ? numberFormatter.format(value) : EMPTY
 export const percent = (value: unknown): string => (isNumber(value) ? `${number(value)}%` : EMPTY)
 export const date = (value: unknown): string =>
   typeof value === 'string' && Number.isFinite(Date.parse(value))

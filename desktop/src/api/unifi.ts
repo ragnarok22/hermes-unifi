@@ -1,8 +1,9 @@
 import { host } from '@hermes/plugin-sdk'
 import type { ProfileRoute, ViewParams, ViewResult } from '../types'
 
-export const routeKey = (route: ProfileRoute): string =>
-  JSON.stringify([route.connectionId, route.profile, route.targetProfile])
+export const routeKey = (
+  route: Pick<ProfileRoute, 'connectionId' | 'profile' | 'targetProfile'>,
+): string => JSON.stringify([route.connectionId, route.profile, route.targetProfile])
 export const validRoute = (route: ProfileRoute): boolean =>
   !!route &&
   [route.connectionId, route.profile, route.targetProfile].every(

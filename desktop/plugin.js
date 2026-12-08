@@ -10,7 +10,7 @@ import {
   gatewayActivationEpoch as gatewayActivationEpoch3,
   icons
 } from "@hermes/plugin-sdk";
-import { useRef as useRef3, useState as useState5 } from "react";
+import { useState as useState5 } from "react";
 
 // src/api/errors.ts
 function backendError(error) {
@@ -98,12 +98,19 @@ import { Fragment } from "react";
 
 // src/utils/agent-groups.ts
 function agentGroups(routes, metadata) {
+  const sources = /* @__PURE__ */ new Map();
+  for (const source of metadata?.sources ?? []) {
+    if (!sources.has(source.connectionId)) sources.set(source.connectionId, source);
+  }
+  const agents = /* @__PURE__ */ new Map();
+  for (const agent of metadata?.agents ?? []) {
+    const key = routeKey({ ...agent, targetProfile: agent.targetProfile || agent.profile });
+    if (!agents.has(key)) agents.set(key, agent);
+  }
   const groups2 = /* @__PURE__ */ new Map();
   for (const route of routes) {
-    const source = metadata?.sources?.find((item) => item.connectionId === route.connectionId);
-    const row = metadata?.agents?.find(
-      (item) => item.connectionId === route.connectionId && item.profile === route.profile && (item.targetProfile || item.profile) === route.targetProfile
-    );
+    const source = sources.get(route.connectionId);
+    const row = agents.get(routeKey(route));
     const group = groups2.get(route.connectionId) ?? {
       id: route.connectionId,
       label: source?.label || row?.connectionLabel || (route.mode === "local" ? "This device" : route.connectionId),
@@ -472,7 +479,7 @@ function NoAgent({ loading, unavailable }) {
 
 // src/hooks/use-agents.ts
 import { gatewayActivationEpoch, host as host2 } from "@hermes/plugin-sdk";
-import { useEffect as useEffect2, useRef as useRef2, useState as useState2 } from "react";
+import { useCallback, useEffect as useEffect2, useRef as useRef2, useState as useState2 } from "react";
 var STORAGE_KEY = "selectedAgentRoute.v1";
 function readPreference(ctx) {
   try {
@@ -489,7 +496,7 @@ function savePreference(ctx, key) {
   } catch {
   }
 }
-function useAgents(ctx, invalidate) {
+function useAgents(ctx) {
   const [epoch, setEpoch] = useState2(() => gatewayActivationEpoch());
   const [roster, setRoster] = useState2({
     epoch: -1,
@@ -498,22 +505,24 @@ function useAgents(ctx, invalidate) {
     failed: false
   });
   const [selectedKey, setSelectedKey] = useState2(() => readPreference(ctx));
-  const request = useRef2(0);
-  const alive = useRef2(true);
+  const [reset, setReset] = useState2(0);
+  const invalidation = useRef2(0);
+  const request = useRef2(null);
   const route = roster.epoch === epoch ? findRoute(roster.routes, selectedKey) : void 0;
   useEffect2(() => {
-    alive.current = true;
     const stop = ctx.setInterval(() => setEpoch(gatewayActivationEpoch()), 250);
-    return () => {
-      alive.current = false;
-      request.current++;
-      stop();
-    };
+    return () => stop();
   }, [ctx]);
-  async function reload() {
+  const invalidate = useCallback(() => {
+    invalidation.current++;
+    setReset((value) => value + 1);
+  }, []);
+  const reload = useCallback(async () => {
     const capturedEpoch = gatewayActivationEpoch();
-    const id = ++request.current;
-    const stillCurrent = () => alive.current && request.current === id && gatewayActivationEpoch() === capturedEpoch;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const stillCurrent = () => !controller.signal.aborted && gatewayActivationEpoch() === capturedEpoch;
     invalidate();
     setRoster({ epoch: capturedEpoch, routes: [], loading: true, failed: false });
     try {
@@ -531,10 +540,11 @@ function useAgents(ctx, invalidate) {
       if (stillCurrent())
         setRoster({ epoch: capturedEpoch, routes: [], loading: false, failed: true });
     }
-  }
+  }, [invalidate]);
   useEffect2(() => {
     void reload();
-  }, [epoch]);
+    return () => request.current?.abort();
+  }, [ctx, epoch, reload]);
   function choose(key) {
     if (key && !findRoute(roster.routes, key)) return false;
     invalidate();
@@ -545,6 +555,8 @@ function useAgents(ctx, invalidate) {
   return {
     epoch,
     route,
+    reset,
+    invalidation,
     selectedKey,
     roster,
     routes: roster.epoch === epoch ? roster.routes : [],
@@ -615,7 +627,7 @@ function useUniFiQuery(ctx, route, epoch, invalidation) {
       if (invalidation.current === id) invalidation.current++;
       cancel();
     };
-  }, [key, scope]);
+  }, [ctx, epoch, identifier, invalidation, key, offset, route, site, view]);
   const data = current?.result.success ? current.result.data : null;
   const error = current && !current.result.success ? current.result.error : null;
   return { active, current, busy, data, error, change, refresh };
@@ -639,7 +651,8 @@ var EMPTY = "\u2014";
 var isNumber = (value) => typeof value === "number" && Number.isFinite(value);
 var human = (value) => typeof value === "string" ? value.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : EMPTY;
 var display = (value) => value == null || value === "" ? EMPTY : typeof value === "boolean" ? value ? "Yes" : "No" : String(value);
-var number = (value) => isNumber(value) ? new Intl.NumberFormat(void 0, { maximumFractionDigits: 2 }).format(value) : EMPTY;
+var numberFormatter = new Intl.NumberFormat(void 0, { maximumFractionDigits: 2 });
+var number = (value) => isNumber(value) ? numberFormatter.format(value) : EMPTY;
 var percent = (value) => isNumber(value) ? `${number(value)}%` : EMPTY;
 var date = (value) => typeof value === "string" && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : EMPTY;
 function duration(seconds) {
@@ -708,9 +721,23 @@ function ClientDetail({ data }) {
 
 // src/components/data-table.tsx
 import { EmptyState as EmptyState2 } from "@hermes/plugin-sdk";
+
+// src/utils/row-keys.ts
+function keyedRows(rows, rowKey) {
+  const occurrences = /* @__PURE__ */ new Map();
+  return rows.map((row) => {
+    const id = rowKey(row);
+    const occurrence = occurrences.get(id) ?? 0;
+    occurrences.set(id, occurrence + 1);
+    return [JSON.stringify([id, occurrence]), row];
+  });
+}
+
+// src/components/data-table.tsx
 import { jsx as jsx7, jsxs as jsxs6 } from "react/jsx-runtime";
 function DataTable({
   rows,
+  rowKey,
   columns,
   action
 }) {
@@ -744,7 +771,7 @@ function DataTable({
           )),
           action && /* @__PURE__ */ jsx7("th", { scope: "col", style: cell, children: "Actions" })
         ] }) }),
-        /* @__PURE__ */ jsx7("tbody", { children: rows.map((row, index) => /* @__PURE__ */ jsxs6("tr", { children: [
+        /* @__PURE__ */ jsx7("tbody", { children: keyedRows(rows, rowKey).map(([key, row]) => /* @__PURE__ */ jsxs6("tr", { children: [
           columns.map(([label, render], column) => /* @__PURE__ */ jsx7(
             "td",
             {
@@ -760,7 +787,7 @@ function DataTable({
             label
           )),
           action && /* @__PURE__ */ jsx7("td", { style: cell, children: action(row) })
-        ] }, index)) })
+        ] }, key)) })
       ]
     }
   ) });
@@ -855,7 +882,10 @@ function DeviceDetail({ data }) {
           gridTemplateColumns: "repeat(auto-fit, minmax(75px, 1fr))",
           gap: 6
         },
-        children: data.ports.map((port, index) => {
+        children: keyedRows(
+          data.ports,
+          (port) => port.idx == null ? JSON.stringify(port) : JSON.stringify([port.idx, port.connector])
+        ).map(([key, port]) => {
           const up = port.state === "UP";
           const measured = isNumber(port.speedMbps) && isNumber(port.maxSpeedMbps);
           const below = up && measured && (port.speedMbps ?? 0) < (port.maxSpeedMbps ?? 0);
@@ -872,7 +902,7 @@ function DeviceDetail({ data }) {
                 /* @__PURE__ */ jsx9("span", { children: up ? speed(port.speedMbps) : human(port.state) })
               ]
             },
-            index
+            key
           );
         })
       }
@@ -881,6 +911,7 @@ function DeviceDetail({ data }) {
       DataTable,
       {
         rows: data.radios || [],
+        rowKey: (row) => JSON.stringify([row.frequencyGHz, row.channel, row.wlanStandard]),
         columns: [
           [
             "Band",
@@ -980,6 +1011,7 @@ function DeviceStats({ data }) {
       DataTable,
       {
         rows: data.radios || [],
+        rowKey: (row) => String(row.frequencyGHz),
         columns: [
           [
             "Band",
@@ -1024,28 +1056,43 @@ function Diagnostics({
     ].map(({ items, label }) => {
       return items.length ? /* @__PURE__ */ jsxs11("div", { className: "flex flex-col gap-1", children: [
         /* @__PURE__ */ jsx12("h3", { className: "text-xs font-semibold text-muted-foreground", children: String(label) }),
-        items.map((item, i) => /* @__PURE__ */ jsxs11("details", { className: "rounded-md border border-(--ui-stroke-secondary) p-2", children: [
-          /* @__PURE__ */ jsxs11("summary", { className: "cursor-pointer text-sm", children: [
-            /* @__PURE__ */ jsx12(Badge2, { variant: item.severity === "warning" ? "warn" : "muted", children: human(item.severity) }),
-            " ",
-            /* @__PURE__ */ jsx12("strong", { children: human(item.code) }),
-            " ",
-            /* @__PURE__ */ jsx12("span", { className: "text-xs text-muted-foreground", children: display(item.device_name || item.device_id) })
-          ] }),
-          /* @__PURE__ */ jsxs11("div", { className: "mt-2 flex flex-col gap-2", children: [
-            /* @__PURE__ */ jsx12(
-              FieldGrid,
-              {
-                items: Object.entries(item.evidence || {}).map(([key, value]) => [
-                  key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()),
-                  display(value)
-                ])
-              }
-            ),
-            item.suggestion && /* @__PURE__ */ jsx12("p", { className: "text-xs", children: item.suggestion }),
-            item.device_id && /* @__PURE__ */ jsx12("div", { children: /* @__PURE__ */ jsx12(Button2, { onClick: () => onDevice(item.device_id, item.device_name), children: "Open device" }) })
-          ] })
-        ] }, i))
+        keyedRows(
+          items,
+          (item) => JSON.stringify([
+            item.device_id || item.device_name,
+            item.code,
+            item.evidence?.port,
+            item.evidence?.frequencyGHz
+          ])
+        ).map(([key, { device_id: deviceId, device_name: deviceName, ...item }]) => /* @__PURE__ */ jsxs11(
+          "details",
+          {
+            className: "rounded-md border border-(--ui-stroke-secondary) p-2",
+            children: [
+              /* @__PURE__ */ jsxs11("summary", { className: "cursor-pointer text-sm", children: [
+                /* @__PURE__ */ jsx12(Badge2, { variant: item.severity === "warning" ? "warn" : "muted", children: human(item.severity) }),
+                " ",
+                /* @__PURE__ */ jsx12("strong", { children: human(item.code) }),
+                " ",
+                /* @__PURE__ */ jsx12("span", { className: "text-xs text-muted-foreground", children: display(deviceName || deviceId) })
+              ] }),
+              /* @__PURE__ */ jsxs11("div", { className: "mt-2 flex flex-col gap-2", children: [
+                /* @__PURE__ */ jsx12(
+                  FieldGrid,
+                  {
+                    items: Object.entries(item.evidence || {}).map(([key2, value]) => [
+                      key2.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()),
+                      display(value)
+                    ])
+                  }
+                ),
+                item.suggestion && /* @__PURE__ */ jsx12("p", { className: "text-xs", children: item.suggestion }),
+                deviceId && /* @__PURE__ */ jsx12("div", { children: /* @__PURE__ */ jsx12(Button2, { onClick: () => onDevice(deviceId, deviceName), children: "Open device" }) })
+              ] })
+            ]
+          },
+          key
+        ))
       ] }, String(label)) : null;
     }) : /* @__PURE__ */ jsx12(EmptyState3, { title: "No findings in this sample" }) }),
     /* @__PURE__ */ jsxs11(Section, { title: "Missing data", children: [
@@ -1053,6 +1100,7 @@ function Diagnostics({
         DataTable,
         {
           rows: coverage,
+          rowKey: (row) => row.device_id || JSON.stringify(row),
           columns: [
             ["Device ID", (row) => display(row.device_id)],
             [
@@ -1068,7 +1116,7 @@ function Diagnostics({
       ) : /* @__PURE__ */ jsx12("span", { className: "text-xs text-muted-foreground", children: "No missing checks reported" }),
       /* @__PURE__ */ jsxs11("details", { className: "text-xs text-muted-foreground", children: [
         /* @__PURE__ */ jsx12("summary", { className: "cursor-pointer", children: "Limitations" }),
-        /* @__PURE__ */ jsx12("ul", { className: "list-disc pl-5", children: (data.limitations || []).map((item, i) => /* @__PURE__ */ jsx12("li", { children: item }, i)) })
+        /* @__PURE__ */ jsx12("ul", { className: "list-disc pl-5", children: keyedRows(data.limitations || [], (item) => item).map(([key, item]) => /* @__PURE__ */ jsx12("li", { children: item }, key)) })
       ] })
     ] })
   ] });
@@ -1081,47 +1129,14 @@ import { jsx as jsx13, jsxs as jsxs12 } from "react/jsx-runtime";
 function optionalColumn(rows, key, label, formatter = display) {
   return rows.some((row) => row[key] != null) ? [[label, (row) => formatter(row[key])]] : [];
 }
-function Inventory({
-  view,
-  data,
-  selectedSite,
-  onSelect,
-  onDetail,
-  deviceFilter = "all",
-  onDeviceFilterChange
-}) {
-  const sourceRows = Array.isArray(data.data) ? data.data : [];
-  const [query, setQuery] = useState4("");
-  const [clientFilter, setClientFilter] = useState4("all");
-  const filter = view === "devices" ? deviceFilter : clientFilter;
-  const searchable = view === "devices" || view === "clients";
-  const needle = query.trim().toLocaleLowerCase();
-  const rows = searchable ? sourceRows.filter((row) => {
-    if (needle && ![row.name, row.model, row.ipAddress, row.macAddress, row.type].some(
-      (value) => value?.toLocaleLowerCase().includes(needle)
-    ))
-      return false;
-    return filter === "all" || view === "devices" && (filter === "updates" ? row.firmwareUpdatable === true : filter === "not-online" ? !!row.state && row.state !== "ONLINE" && row.state !== "UNKNOWN" : row.state === filter) || view === "clients" && row.type === filter;
-  }) : sourceRows;
-  const filters = view === "devices" ? [
-    ["all", "All"],
-    ["ONLINE", "Online"],
-    ["OFFLINE", "Offline"],
-    ["updates", "Updates"],
-    ...deviceFilter === "not-online" ? [["not-online", "Not online"]] : []
-  ] : [
-    ["all", "All"],
-    ...Array.from(
-      new Set(sourceRows.map((row) => row.type).filter((type) => !!type))
-    ).map((type) => [type, human(type)])
-  ];
+function inventoryTable({ view, selectedSite, onSelect, onDetail }, rows, sourceRows) {
   const name = (row) => display(row.name);
   let columns = [];
   let action;
   switch (view) {
     case "sites":
       columns = [["Site", name], ...optionalColumn(rows, "internalReference", "Reference")];
-      action = (row) => row.id ? row.id === selectedSite ? /* @__PURE__ */ jsx13(Badge2, { variant: "success", children: "Selected" }) : /* @__PURE__ */ jsx13(Button2, { onClick: () => onSelect(row.id, row.name), children: "Use site" }) : EMPTY;
+      action = ({ id, name: name2 }) => id ? id === selectedSite ? /* @__PURE__ */ jsx13(Badge2, { variant: "success", children: "Selected" }) : /* @__PURE__ */ jsx13(Button2, { onClick: () => onSelect(id, name2), children: "Use site" }) : EMPTY;
       break;
     case "devices":
       columns = [
@@ -1173,9 +1188,9 @@ function Inventory({
         ...optionalColumn(sourceRows, "macAddress", "MAC address"),
         ...optionalColumn(sourceRows, "adoptedAt", "Adopted", date)
       ];
-      action = (row) => row.id ? /* @__PURE__ */ jsxs12("div", { className: "flex gap-1", children: [
-        /* @__PURE__ */ jsx13(Button2, { onClick: () => onDetail("device", row.id, row.name), children: "Details" }),
-        /* @__PURE__ */ jsx13(Button2, { onClick: () => onDetail("device-stats", row.id, row.name), children: "Stats" })
+      action = ({ id, name: name2 }) => id ? /* @__PURE__ */ jsxs12("div", { className: "flex gap-1", children: [
+        /* @__PURE__ */ jsx13(Button2, { onClick: () => onDetail("device", id, name2), children: "Details" }),
+        /* @__PURE__ */ jsx13(Button2, { onClick: () => onDetail("device-stats", id, name2), children: "Stats" })
       ] }) : EMPTY;
       break;
     case "clients":
@@ -1186,7 +1201,7 @@ function Inventory({
         ...optionalColumn(rows, "ipAddress", "IP address"),
         ...optionalColumn(rows, "macAddress", "MAC address")
       ];
-      action = (row) => row.id ? /* @__PURE__ */ jsx13(Button2, { onClick: () => onDetail("client", row.id, row.name), children: "Details" }) : EMPTY;
+      action = ({ id, name: name2 }) => id ? /* @__PURE__ */ jsx13(Button2, { onClick: () => onDetail("client", id, name2), children: "Details" }) : EMPTY;
       break;
     case "networks":
       columns = [
@@ -1243,6 +1258,36 @@ function Inventory({
       ];
       break;
   }
+  return { columns, action };
+}
+function Inventory(props) {
+  const { view, data, deviceFilter = "all", onDeviceFilterChange } = props;
+  const sourceRows = Array.isArray(data.data) ? data.data : [];
+  const [query, setQuery] = useState4("");
+  const [clientFilter, setClientFilter] = useState4("all");
+  const filter = view === "devices" ? deviceFilter : clientFilter;
+  const searchable = view === "devices" || view === "clients";
+  const needle = query.trim().toLocaleLowerCase();
+  const rows = searchable ? sourceRows.filter((row) => {
+    if (needle && ![row.name, row.model, row.ipAddress, row.macAddress, row.type].some(
+      (value) => value?.toLocaleLowerCase().includes(needle)
+    ))
+      return false;
+    return filter === "all" || view === "devices" && (filter === "updates" ? row.firmwareUpdatable === true : filter === "not-online" ? !!row.state && row.state !== "ONLINE" && row.state !== "UNKNOWN" : row.state === filter) || view === "clients" && row.type === filter;
+  }) : sourceRows;
+  const filters = view === "devices" ? [
+    ["all", "All"],
+    ["ONLINE", "Online"],
+    ["OFFLINE", "Offline"],
+    ["updates", "Updates"],
+    ...deviceFilter === "not-online" ? [["not-online", "Not online"]] : []
+  ] : [
+    ["all", "All"],
+    ...Array.from(
+      new Set(sourceRows.map((row) => row.type).filter((type) => !!type))
+    ).map((type) => [type, human(type)])
+  ];
+  const { columns, action } = inventoryTable(props, rows, sourceRows);
   return /* @__PURE__ */ jsxs12("div", { className: "flex min-w-0 flex-col gap-2", children: [
     searchable && /* @__PURE__ */ jsxs12("div", { className: "flex flex-wrap items-center gap-2", children: [
       /* @__PURE__ */ jsx13(
@@ -1280,7 +1325,15 @@ function Inventory({
         }
       )
     ] }),
-    searchable && sourceRows.length > 0 && !rows.length ? /* @__PURE__ */ jsx13(EmptyState4, { title: "No matches" }) : /* @__PURE__ */ jsx13(DataTable, { rows, columns, action })
+    searchable && sourceRows.length > 0 && !rows.length ? /* @__PURE__ */ jsx13(EmptyState4, { title: "No matches" }) : /* @__PURE__ */ jsx13(
+      DataTable,
+      {
+        rows,
+        rowKey: (row) => row.id || (row.siteId ? JSON.stringify([row.hostId, row.siteId]) : JSON.stringify(row)),
+        columns,
+        action
+      }
+    )
   ] });
 }
 
@@ -1452,10 +1505,25 @@ function OverviewAction({
 // src/app.tsx
 import { Fragment as Fragment4, jsx as jsx15, jsxs as jsxs14 } from "react/jsx-runtime";
 var titles = {
+  ...Object.fromEntries(tabs),
   device: "Device details",
   "device-stats": "Device statistics",
   client: "Client details"
 };
+var detailTabs = {
+  device: "devices",
+  "device-stats": "devices",
+  client: "clients"
+};
+function isDetailView(view) {
+  return Object.hasOwn(detailTabs, view);
+}
+function isInventoryView(view) {
+  return view === "devices" || view === "clients";
+}
+function matchingInventory(inventory, tab, site, epoch) {
+  return inventory?.site === site && inventory.epoch === epoch && inventory.view === tab && epoch === gatewayActivationEpoch3() ? inventory : null;
+}
 function ViewContent({
   view,
   data,
@@ -1488,7 +1556,7 @@ function ViewContent({
         }
       );
     default:
-      return /* @__PURE__ */ jsx15(Fragment4, { children: /* @__PURE__ */ jsx15(
+      return /* @__PURE__ */ jsx15(
         Inventory,
         {
           view,
@@ -1497,17 +1565,12 @@ function ViewContent({
           onSelect: (site2, name) => change({ site: site2, siteName: name || "", view: "overview", offset: 0, identifier: "" }),
           onDetail: (target, identifier, name) => change({ view: target, identifier, detailName: name || "", offset: 0 })
         }
-      ) });
+      );
   }
 }
 function App({ ctx }) {
-  const invalidation = useRef3(0);
-  const [reset, setReset] = useState5(0);
-  const agents = useAgents(ctx, () => {
-    invalidation.current++;
-    setReset((value) => value + 1);
-  });
-  const { epoch, route } = agents;
+  const agents = useAgents(ctx);
+  const { epoch, route, reset, invalidation } = agents;
   return /* @__PURE__ */ jsx15(
     Dashboard,
     {
@@ -1518,30 +1581,197 @@ function App({ ctx }) {
     JSON.stringify([reset, epoch, route ? routeKey(route) : null])
   );
 }
+function DashboardHeader({
+  agents,
+  query,
+  compact,
+  onSites
+}) {
+  const { route, roster, routes } = agents;
+  const { active, current, busy, data, refresh } = query;
+  return /* @__PURE__ */ jsxs14(
+    "header",
+    {
+      className: "flex shrink-0 flex-wrap items-center gap-2 px-3 py-2",
+      style: { borderBottom: "1px solid var(--ui-stroke-secondary)" },
+      children: [
+        /* @__PURE__ */ jsxs14("div", { className: "mr-auto flex min-w-0 items-center gap-2", children: [
+          /* @__PURE__ */ jsx15(Codicon5, { name: "server", className: "text-primary", size: "1.1rem" }),
+          /* @__PURE__ */ jsx15("h1", { className: "text-base font-semibold", children: "UniFi Network" }),
+          /* @__PURE__ */ jsx15(Badge2, { variant: "outline", children: "Read only" })
+        ] }),
+        /* @__PURE__ */ jsx15(
+          AgentSelector,
+          {
+            routes,
+            metadata: roster.metadata,
+            route,
+            loading: roster.loading,
+            choose: agents.choose
+          }
+        ),
+        /* @__PURE__ */ jsxs14(Button2, { onClick: onSites, disabled: !route, title: "Choose Network site", children: [
+          "Site: ",
+          active.siteName || (active.site ? "Selected" : "Auto")
+        ] }),
+        data?.connection && /* @__PURE__ */ jsx15(Badge2, { variant: "success", children: data.connection === "cloud" ? "Cloud" : "Local" }),
+        current?.loadedAt && /* @__PURE__ */ jsx15("span", { className: "text-xs text-muted-foreground", title: date(current.loadedAt), children: new Date(current.loadedAt).toLocaleTimeString() }),
+        /* @__PURE__ */ jsx15(
+          Button2,
+          {
+            onClick: () => void agents.reload(),
+            loading: roster.loading,
+            title: "Reload agents",
+            "aria-label": "Reload agents",
+            children: /* @__PURE__ */ jsx15(icons.Users, { "aria-hidden": "true" })
+          }
+        ),
+        /* @__PURE__ */ jsxs14(
+          Button2,
+          {
+            onClick: refresh,
+            disabled: !route,
+            loading: busy,
+            variant: "secondary",
+            title: "Refresh",
+            "aria-label": "Refresh",
+            children: [
+              /* @__PURE__ */ jsx15(icons.RefreshCw, { "aria-hidden": "true" }),
+              !compact && "Refresh"
+            ]
+          }
+        )
+      ]
+    }
+  );
+}
+function ViewHeading({
+  active,
+  activeTab,
+  title,
+  navigate,
+  onBack
+}) {
+  const { view, detailName } = active;
+  const headingTitle = isDetailView(view) && detailName || (view === "sites" ? "Network sites" : view === "cloud-hosts" ? "Consoles" : title);
+  return /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
+    /* @__PURE__ */ jsx15(Heading, { title: headingTitle }),
+    /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap gap-1", children: [
+      active.site && /* @__PURE__ */ jsx15(
+        Button2,
+        {
+          onClick: () => navigate({
+            site: "",
+            siteName: "",
+            offset: 0,
+            identifier: "",
+            detailName: "",
+            view: activeTab
+          }),
+          children: "Clear site"
+        }
+      ),
+      onBack && /* @__PURE__ */ jsx15(Button2, { onClick: onBack, children: "Back to inventory" })
+    ] })
+  ] });
+}
+function ViewFooter({
+  active,
+  data,
+  change
+}) {
+  const { view, offset } = active;
+  const nextOffset = data.next_offset;
+  return /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
+    !isDetailView(view) && view !== "overview" && /* @__PURE__ */ jsxs14("span", { className: "text-xs text-muted-foreground", children: [
+      display(data.count ?? data.devices_examined),
+      data.total_count != null || data.total_devices != null ? ` / ${display(data.total_count ?? data.total_devices)}` : "",
+      data.complete === false ? " \xB7 Partial" : ""
+    ] }),
+    offset > 0 && /* @__PURE__ */ jsx15(Button2, { onClick: () => change({ offset: 0 }), children: "First page" }),
+    typeof nextOffset === "number" && Number.isInteger(nextOffset) && /* @__PURE__ */ jsx15(Button2, { onClick: () => change({ offset: nextOffset }), children: view === "diagnostics" ? "Examine next 5" : "Next page" })
+  ] });
+}
+function ViewPane({
+  agents,
+  query,
+  title,
+  showView,
+  navigate,
+  onDevices
+}) {
+  const { route, roster, selectedKey } = agents;
+  const { active, busy, data, error, change, refresh } = query;
+  const { view } = active;
+  return /* @__PURE__ */ jsxs14(Fragment4, { children: [
+    (view === "device" || view === "device-stats") && /* @__PURE__ */ jsxs14("div", { className: "flex gap-1", children: [
+      /* @__PURE__ */ jsx15(
+        Button2,
+        {
+          variant: view === "device" ? "secondary" : "ghost",
+          onClick: () => change({ view: "device" }),
+          children: "Details"
+        }
+      ),
+      /* @__PURE__ */ jsx15(
+        Button2,
+        {
+          variant: view === "device-stats" ? "secondary" : "ghost",
+          onClick: () => change({ view: "device-stats" }),
+          children: "Statistics"
+        }
+      )
+    ] }),
+    error && /* @__PURE__ */ jsx15(
+      ViewError,
+      {
+        title: `Unable to load ${title.toLowerCase()}`,
+        description: errorMessage(error),
+        retry: refresh
+      }
+    ),
+    !route && !roster.failed && /* @__PURE__ */ jsx15(NoAgent, { loading: roster.loading, unavailable: !!selectedKey }),
+    busy && route && /* @__PURE__ */ jsx15(ViewLoading, { title, agent: route.profile }),
+    data && /* @__PURE__ */ jsxs14(Fragment4, { children: [
+      data.fallback_reason && /* @__PURE__ */ jsx15("p", { className: "text-xs text-muted-foreground", children: "Cloud unavailable; using verified local fallback." }),
+      showView && /* @__PURE__ */ jsx15(
+        ViewContent,
+        {
+          view,
+          data,
+          change: navigate,
+          site: active.site,
+          onDevices
+        }
+      ),
+      /* @__PURE__ */ jsx15(ViewFooter, { active, data, change }),
+      /* @__PURE__ */ jsx15(TechnicalData, { data })
+    ] })
+  ] });
+}
 function Dashboard({
   ctx,
   agents,
   invalidation
 }) {
-  const { epoch, route, roster, routes, selectedKey } = agents;
-  const { active, current, busy, data, error, change, refresh } = useUniFiQuery(
-    ctx,
-    route,
-    epoch,
-    invalidation
-  );
+  const { epoch, route, roster } = agents;
+  const query = useUniFiQuery(ctx, route, epoch, invalidation);
+  const { active, data, change } = query;
   const { view } = active;
-  const title = titles[view] || tabs.find(([id]) => id === view)?.[1] || view;
-  const detail = view === "device" || view === "device-stats" || view === "client";
-  const activeTab = view === "client" ? "clients" : detail ? "devices" : view;
+  const title = titles[view] ?? view;
+  const detail = isDetailView(view);
+  const activeTab = detail ? detailTabs[view] : view;
   const { container, compact } = useCompactLayout();
   const [collapsed, setCollapsed] = useState5(false);
   const [deviceFilter, setDeviceFilter] = useState5("all");
   const [inventory, setInventory] = useState5(null);
-  const saved = detail && inventory?.site === active.site && inventory.epoch === epoch && epoch === gatewayActivationEpoch3() && inventory.view === activeTab ? inventory : null;
+  const saved = detail ? matchingInventory(inventory, activeTab, active.site, epoch) : null;
+  const page = saved ?? (data && isInventoryView(view) ? { view, data, offset: active.offset } : null);
+  const showSplit = !!saved;
+  const inventoryFlex = showSplit ? "999 1 560px" : "1 1 100%";
+  const viewStyle = showSplit ? { flex: "1 1 340px", minWidth: 0, maxWidth: 440 } : { flex: "1 1 100%", minWidth: 0 };
   function navigate(next) {
-    if (!next.view || !["device", "device-stats", "client"].includes(next.view) || next.site !== void 0)
-      setInventory(null);
+    if (!next.view || !isDetailView(next.view) || next.site !== void 0) setInventory(null);
     change(next);
   }
   function navigateSection(id, filter = "all") {
@@ -1549,7 +1779,7 @@ function Dashboard({
     navigate({ view: id, offset: 0, identifier: "", detailName: "" });
   }
   function openDetail(target, identifier, name) {
-    if (data && (view === "devices" || view === "clients")) {
+    if (data && isInventoryView(view)) {
       setInventory({ view, data, offset: active.offset, site: active.site, epoch });
     }
     change({ view: target, identifier, detailName: name || "", offset: 0 });
@@ -1557,9 +1787,6 @@ function Dashboard({
   function closeDetail() {
     navigate({ view: activeTab, identifier: "", detailName: "", offset: saved?.offset ?? 0 });
   }
-  const shownInventory = saved?.data ?? (!detail && (view === "devices" || view === "clients") ? data : null);
-  const inventoryView = saved?.view ?? activeTab;
-  const showSplit = !!saved;
   return /* @__PURE__ */ jsxs14(
     "div",
     {
@@ -1567,67 +1794,13 @@ function Dashboard({
       className: "flex h-full min-h-0 w-full flex-col text-sm",
       style: { height: "100%", minHeight: 0 },
       children: [
-        /* @__PURE__ */ jsxs14(
-          "header",
+        /* @__PURE__ */ jsx15(
+          DashboardHeader,
           {
-            className: "flex shrink-0 flex-wrap items-center gap-2 px-3 py-2",
-            style: { borderBottom: "1px solid var(--ui-stroke-secondary)" },
-            children: [
-              /* @__PURE__ */ jsxs14("div", { className: "mr-auto flex min-w-0 items-center gap-2", children: [
-                /* @__PURE__ */ jsx15(Codicon5, { name: "server", className: "text-primary", size: "1.1rem" }),
-                /* @__PURE__ */ jsx15("h1", { className: "text-base font-semibold", children: "UniFi Network" }),
-                /* @__PURE__ */ jsx15(Badge2, { variant: "outline", children: "Read only" })
-              ] }),
-              /* @__PURE__ */ jsx15(
-                AgentSelector,
-                {
-                  routes,
-                  metadata: roster.metadata,
-                  route,
-                  loading: roster.loading,
-                  choose: agents.choose
-                }
-              ),
-              /* @__PURE__ */ jsxs14(
-                Button2,
-                {
-                  onClick: () => navigateSection("sites"),
-                  disabled: !route,
-                  title: "Choose Network site",
-                  children: [
-                    "Site: ",
-                    active.siteName || (active.site ? "Selected" : "Auto")
-                  ]
-                }
-              ),
-              data?.connection && /* @__PURE__ */ jsx15(Badge2, { variant: "success", children: data.connection === "cloud" ? "Cloud" : "Local" }),
-              current?.loadedAt && /* @__PURE__ */ jsx15("span", { className: "text-xs text-muted-foreground", title: date(current.loadedAt), children: new Date(current.loadedAt).toLocaleTimeString() }),
-              /* @__PURE__ */ jsx15(
-                Button2,
-                {
-                  onClick: () => void agents.reload(),
-                  loading: roster.loading,
-                  title: "Reload agents",
-                  "aria-label": "Reload agents",
-                  children: /* @__PURE__ */ jsx15(icons.Users, { "aria-hidden": "true" })
-                }
-              ),
-              /* @__PURE__ */ jsxs14(
-                Button2,
-                {
-                  onClick: refresh,
-                  disabled: !route,
-                  loading: busy,
-                  variant: "secondary",
-                  title: "Refresh",
-                  "aria-label": "Refresh",
-                  children: [
-                    /* @__PURE__ */ jsx15(icons.RefreshCw, { "aria-hidden": "true" }),
-                    !compact && "Refresh"
-                  ]
-                }
-              )
-            ]
+            agents,
+            query,
+            compact,
+            onSites: () => navigateSection("sites")
           }
         ),
         /* @__PURE__ */ jsxs14("div", { className: "flex min-h-0 flex-1", style: { minHeight: 0 }, children: [
@@ -1651,32 +1824,17 @@ function Dashboard({
                 retry: () => void agents.reload()
               }
             ),
-            /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
-              /* @__PURE__ */ jsx15(
-                Heading,
-                {
-                  title: detail && active.detailName ? active.detailName : view === "sites" ? "Network sites" : view === "cloud-hosts" ? "Consoles" : title
-                }
-              ),
-              /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap gap-1", children: [
-                active.site && /* @__PURE__ */ jsx15(
-                  Button2,
-                  {
-                    onClick: () => navigate({
-                      site: "",
-                      siteName: "",
-                      offset: 0,
-                      identifier: "",
-                      detailName: "",
-                      view: detail ? activeTab : view
-                    }),
-                    children: "Clear site"
-                  }
-                ),
-                detail && /* @__PURE__ */ jsx15(Button2, { onClick: closeDetail, children: "Back to inventory" })
-              ] })
-            ] }),
-            showSplit && saved && /* @__PURE__ */ jsx15(
+            /* @__PURE__ */ jsx15(
+              ViewHeading,
+              {
+                active,
+                activeTab,
+                title,
+                navigate,
+                onBack: detail ? closeDetail : void 0
+              }
+            ),
+            showSplit && /* @__PURE__ */ jsx15(
               "div",
               {
                 className: "text-xs text-muted-foreground",
@@ -1685,11 +1843,11 @@ function Dashboard({
               }
             ),
             /* @__PURE__ */ jsxs14("div", { style: { display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }, children: [
-              shownInventory && /* @__PURE__ */ jsx15("div", { style: { flex: showSplit ? "999 1 560px" : "1 1 100%", minWidth: 0 }, children: /* @__PURE__ */ jsx15(
+              page && /* @__PURE__ */ jsx15("div", { style: { flex: inventoryFlex, minWidth: 0 }, children: /* @__PURE__ */ jsx15(
                 Inventory,
                 {
-                  view: inventoryView,
-                  data: shownInventory,
+                  view: page.view,
+                  data: page.data,
                   selectedSite: active.site,
                   onSelect: () => {
                   },
@@ -1697,76 +1855,19 @@ function Dashboard({
                   deviceFilter,
                   onDeviceFilterChange: setDeviceFilter
                 },
-                JSON.stringify([
-                  inventoryView,
-                  active.site,
-                  saved?.offset ?? active.offset
-                ])
+                JSON.stringify([page.view, active.site, page.offset])
               ) }),
-              /* @__PURE__ */ jsxs14(
-                "div",
+              /* @__PURE__ */ jsx15("div", { style: viewStyle, className: "flex flex-col gap-3", children: /* @__PURE__ */ jsx15(
+                ViewPane,
                 {
-                  style: {
-                    flex: showSplit ? "1 1 340px" : "1 1 100%",
-                    minWidth: 0,
-                    maxWidth: showSplit ? 440 : void 0
-                  },
-                  className: "flex flex-col gap-3",
-                  children: [
-                    detail && view !== "client" && /* @__PURE__ */ jsxs14("div", { className: "flex gap-1", children: [
-                      /* @__PURE__ */ jsx15(
-                        Button2,
-                        {
-                          variant: view === "device" ? "secondary" : "ghost",
-                          onClick: () => change({ view: "device" }),
-                          children: "Details"
-                        }
-                      ),
-                      /* @__PURE__ */ jsx15(
-                        Button2,
-                        {
-                          variant: view === "device-stats" ? "secondary" : "ghost",
-                          onClick: () => change({ view: "device-stats" }),
-                          children: "Statistics"
-                        }
-                      )
-                    ] }),
-                    error && /* @__PURE__ */ jsx15(
-                      ViewError,
-                      {
-                        title: `Unable to load ${title.toLowerCase()}`,
-                        description: errorMessage(error),
-                        retry: refresh
-                      }
-                    ),
-                    !route && !roster.failed && /* @__PURE__ */ jsx15(NoAgent, { loading: roster.loading, unavailable: !!selectedKey }),
-                    busy && route && /* @__PURE__ */ jsx15(ViewLoading, { title, agent: route.profile }),
-                    data && /* @__PURE__ */ jsxs14(Fragment4, { children: [
-                      data.fallback_reason && /* @__PURE__ */ jsx15("p", { className: "text-xs text-muted-foreground", children: "Cloud unavailable; using verified local fallback." }),
-                      (!shownInventory || detail) && /* @__PURE__ */ jsx15(
-                        ViewContent,
-                        {
-                          view,
-                          data,
-                          change: navigate,
-                          site: active.site,
-                          onDevices: (filter) => navigateSection("devices", filter)
-                        }
-                      ),
-                      /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
-                        !detail && view !== "overview" && /* @__PURE__ */ jsxs14("span", { className: "text-xs text-muted-foreground", children: [
-                          display(data.count ?? data.devices_examined),
-                          data.total_count != null || data.total_devices != null ? ` / ${display(data.total_count ?? data.total_devices)}` : "",
-                          data.complete === false ? " \xB7 Partial" : ""
-                        ] }),
-                        active.offset > 0 && /* @__PURE__ */ jsx15(Button2, { onClick: () => change({ offset: 0 }), children: "First page" }),
-                        typeof data.next_offset === "number" && Number.isInteger(data.next_offset) && /* @__PURE__ */ jsx15(Button2, { onClick: () => change({ offset: data.next_offset }), children: view === "diagnostics" ? "Examine next 5" : "Next page" })
-                      ] }),
-                      /* @__PURE__ */ jsx15(TechnicalData, { data })
-                    ] })
-                  ]
+                  agents,
+                  query,
+                  title,
+                  showView: !page || detail,
+                  navigate,
+                  onDevices: (filter) => navigateSection("devices", filter)
                 }
-              )
+              ) })
             ] })
           ] }) }) })
         ] })

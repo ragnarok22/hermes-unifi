@@ -1,13 +1,16 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { EmptyState } from '@hermes/plugin-sdk'
+import { keyedRows } from '../utils/row-keys'
 import { STROKE } from './theme'
 export type Column<T> = [label: string, render: (row: T) => ReactNode]
 export function DataTable<T>({
   rows,
+  rowKey,
   columns,
   action,
 }: {
   rows: T[]
+  rowKey: (row: T) => string
   columns: Column<T>[]
   action?: (row: T) => ReactNode
 }) {
@@ -48,8 +51,8 @@ export function DataTable<T>({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, index) => (
-            <tr key={index}>
+          {keyedRows(rows, rowKey).map(([key, row]) => (
+            <tr key={key}>
               {columns.map(([label, render], column) => (
                 <td
                   key={label}

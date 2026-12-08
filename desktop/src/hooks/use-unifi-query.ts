@@ -74,7 +74,7 @@ export function useUniFiQuery(
       if (invalidation.current === id) invalidation.current++
       cancel()
     }
-  }, [key, scope])
+  }, [ctx, epoch, identifier, invalidation, key, offset, route, site, view])
 
   const data = current?.result.success ? current.result.data : null
   const error = current && !current.result.success ? current.result.error : null

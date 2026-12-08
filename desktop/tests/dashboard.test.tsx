@@ -24,6 +24,7 @@ const overview: ViewResult = {
 }
 function harness(preference = '') {
   let stored = preference
+  let pollGateway = () => {}
   const timers: Array<{ run: () => void; canceled: boolean }> = []
   const ctx: PluginContext = {
     storage: {
@@ -35,7 +36,12 @@ function harness(preference = '') {
         stored = ''
       },
     },
-    setInterval: () => () => {},
+    setInterval: (run) => {
+      pollGateway = run
+      return () => {
+        pollGateway = () => {}
+      }
+    },
     setTimeout: (run) => {
       const task = { run, canceled: false }
       timers.push(task)
@@ -70,7 +76,11 @@ function harness(preference = '') {
     )
     await act(async () => {})
   }
-  return { flush, choose, click, ready, stored: () => stored }
+  const activateGateway = (epoch: number) => {
+    gatewayActivationEpoch.mockReturnValue(epoch)
+    act(pollGateway)
+  }
+  return { flush, choose, click, ready, activateGateway, stored: () => stored }
 }
 
 beforeEach(() => {
@@ -118,6 +128,30 @@ test('opening with saved route loads once; missing route never queries another a
   await screen.findByText(/previously selected agent is not available/)
   await missing.flush()
   expect(host.requestProfile).not.toHaveBeenCalled()
+})
+
+test('a delayed roster cannot replace routes from a newer gateway activation', async () => {
+  let finish: (routes: ProfileRoute[]) => void = () => {}
+  host.profileRoutes.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+  )
+  const h = harness(routeKey(remote))
+  expect(host.profileRoutes).toHaveBeenCalledTimes(1)
+  h.activateGateway(2)
+  await h.ready()
+  await h.flush()
+  await screen.findByText('19')
+
+  await act(async () => {
+    finish([other])
+  })
+
+  expect(screen.getByText('19')).toBeTruthy()
+  expect(host.requestProfile).toHaveBeenCalledTimes(1)
+  expect(host.requestProfile.mock.lastCall?.[0]).toEqual(remote)
 })
 
 test('switching agents discards a delayed response', async () => {
@@ -249,12 +283,13 @@ test('device search and filters are page-local; details keep the loaded inventor
   await h.ready()
   h.click('Devices')
   await h.flush()
+  const switchRow = screen.getByRole('row', { name: /Switch/ })
   const before = host.requestProfile.mock.calls.length
   fireEvent.change(screen.getByRole('searchbox', { name: 'Search this page' }), {
     target: { value: 'switch' },
   })
   expect(screen.queryByText('Gateway')).toBeNull()
-  expect(screen.getByText('Switch')).toBeTruthy()
+  expect(screen.getByRole('row', { name: /Switch/ })).toBe(switchRow)
   expect(host.requestProfile).toHaveBeenCalledTimes(before)
   host.requestProfile.mockResolvedValue({
     success: true,

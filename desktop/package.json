@@ -15,6 +15,11 @@
     "format:check": "biome format src tests",
     "test": "vitest run"
   },
+  "reactDoctor": {
+    "ignore": {
+      "files": ["plugin.js"]
+    }
+  },
   "devDependencies": {
     "@biomejs/biome": "2.3.8",
     "@testing-library/react": "16.3.0",

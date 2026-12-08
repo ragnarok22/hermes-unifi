@@ -41,6 +41,7 @@ export function DeviceStats({ data }: { data: ViewData }) {
       <Section title="Radio statistics">
         <DataTable
           rows={data.radios || []}
+          rowKey={(row) => String(row.frequencyGHz)}
           columns={[
             [
               'Band',

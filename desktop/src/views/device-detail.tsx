@@ -4,6 +4,7 @@ import { Metrics } from '../components/metric-card'
 import { Section } from '../components/primitives'
 import type { ViewData } from '../types'
 import { EMPTY, date, display, human, isNumber, number, speed } from '../utils/formatters'
+import { keyedRows } from '../utils/row-keys'
 
 export function DeviceDetail({ data }: { data: ViewData }) {
   return (
@@ -39,13 +40,15 @@ export function DeviceDetail({ data }: { data: ViewData }) {
               gap: 6,
             }}
           >
-            {data.ports.map((port, index) => {
+            {keyedRows(data.ports, (port) =>
+              port.idx == null ? JSON.stringify(port) : JSON.stringify([port.idx, port.connector]),
+            ).map(([key, port]) => {
               const up = port.state === 'UP'
               const measured = isNumber(port.speedMbps) && isNumber(port.maxSpeedMbps)
               const below = up && measured && (port.speedMbps ?? 0) < (port.maxSpeedMbps ?? 0)
               return (
                 <div
-                  key={index}
+                  key={key}
                   title={`${human(port.state)} · ${speed(port.speedMbps)} / ${speed(port.maxSpeedMbps)}`}
                   className="flex flex-col items-center gap-1 rounded-md border border-(--ui-stroke-secondary) p-2 text-xs"
                   style={{
@@ -70,6 +73,7 @@ export function DeviceDetail({ data }: { data: ViewData }) {
       <Section title="Radios">
         <DataTable
           rows={data.radios || []}
+          rowKey={(row) => JSON.stringify([row.frequencyGHz, row.channel, row.wlanStandard])}
           columns={[
             [
               'Band',

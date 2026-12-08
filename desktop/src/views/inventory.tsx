@@ -13,15 +13,7 @@ function optionalColumn<K extends keyof InventoryRow>(
 ): Column<InventoryRow>[] {
   return rows.some((row) => row[key] != null) ? [[label, (row) => formatter(row[key])]] : []
 }
-export function Inventory({
-  view,
-  data,
-  selectedSite,
-  onSelect,
-  onDetail,
-  deviceFilter = 'all',
-  onDeviceFilterChange,
-}: {
+interface InventoryProps {
   view: View
   data: ViewData
   selectedSite?: string
@@ -29,61 +21,25 @@ export function Inventory({
   onDetail: (view: DetailView, id: string, name?: string) => void
   deviceFilter?: DeviceFilter
   onDeviceFilterChange?: (filter: DeviceFilter) => void
-}) {
-  const sourceRows = Array.isArray(data.data) ? data.data : []
-  const [query, setQuery] = useState('')
-  const [clientFilter, setClientFilter] = useState('all')
-  const filter = view === 'devices' ? deviceFilter : clientFilter
-  const searchable = view === 'devices' || view === 'clients'
-  const needle = query.trim().toLocaleLowerCase()
-  const rows = searchable
-    ? sourceRows.filter((row) => {
-        if (
-          needle &&
-          ![row.name, row.model, row.ipAddress, row.macAddress, row.type].some((value) =>
-            value?.toLocaleLowerCase().includes(needle),
-          )
-        )
-          return false
-        return (
-          filter === 'all' ||
-          (view === 'devices' &&
-            (filter === 'updates'
-              ? row.firmwareUpdatable === true
-              : filter === 'not-online'
-                ? !!row.state && row.state !== 'ONLINE' && row.state !== 'UNKNOWN'
-                : row.state === filter)) ||
-          (view === 'clients' && row.type === filter)
-        )
-      })
-    : sourceRows
-  const filters =
-    view === 'devices'
-      ? [
-          ['all', 'All'],
-          ['ONLINE', 'Online'],
-          ['OFFLINE', 'Offline'],
-          ['updates', 'Updates'],
-          ...(deviceFilter === 'not-online' ? [['not-online', 'Not online']] : []),
-        ]
-      : [
-          ['all', 'All'],
-          ...Array.from(
-            new Set(sourceRows.map((row) => row.type).filter((type): type is string => !!type)),
-          ).map((type) => [type, human(type)]),
-        ]
+}
+
+function inventoryTable(
+  { view, selectedSite, onSelect, onDetail }: InventoryProps,
+  rows: InventoryRow[],
+  sourceRows: InventoryRow[],
+) {
   const name = (row: InventoryRow) => display(row.name)
   let columns: Column<InventoryRow>[] = []
   let action: ((row: InventoryRow) => ReactNode) | undefined
   switch (view) {
     case 'sites':
       columns = [['Site', name], ...optionalColumn(rows, 'internalReference', 'Reference')]
-      action = (row) =>
-        row.id ? (
-          row.id === selectedSite ? (
+      action = ({ id, name }) =>
+        id ? (
+          id === selectedSite ? (
             <Badge variant="success">Selected</Badge>
           ) : (
-            <Button onClick={() => onSelect(row.id!, row.name)}>Use site</Button>
+            <Button onClick={() => onSelect(id, name)}>Use site</Button>
           )
         ) : (
           EMPTY
@@ -163,11 +119,11 @@ export function Inventory({
         ...optionalColumn(sourceRows, 'macAddress', 'MAC address'),
         ...optionalColumn(sourceRows, 'adoptedAt', 'Adopted', date),
       ]
-      action = (row) =>
-        row.id ? (
+      action = ({ id, name }) =>
+        id ? (
           <div className="flex gap-1">
-            <Button onClick={() => onDetail('device', row.id!, row.name)}>Details</Button>
-            <Button onClick={() => onDetail('device-stats', row.id!, row.name)}>Stats</Button>
+            <Button onClick={() => onDetail('device', id, name)}>Details</Button>
+            <Button onClick={() => onDetail('device-stats', id, name)}>Stats</Button>
           </div>
         ) : (
           EMPTY
@@ -181,12 +137,8 @@ export function Inventory({
         ...optionalColumn(rows, 'ipAddress', 'IP address'),
         ...optionalColumn(rows, 'macAddress', 'MAC address'),
       ]
-      action = (row) =>
-        row.id ? (
-          <Button onClick={() => onDetail('client', row.id!, row.name)}>Details</Button>
-        ) : (
-          EMPTY
-        )
+      action = ({ id, name }) =>
+        id ? <Button onClick={() => onDetail('client', id, name)}>Details</Button> : EMPTY
       break
     case 'networks':
       columns = [
@@ -257,6 +209,54 @@ export function Inventory({
       ]
       break
   }
+  return { columns, action }
+}
+
+export function Inventory(props: InventoryProps) {
+  const { view, data, deviceFilter = 'all', onDeviceFilterChange } = props
+  const sourceRows = Array.isArray(data.data) ? data.data : []
+  const [query, setQuery] = useState('')
+  const [clientFilter, setClientFilter] = useState('all')
+  const filter = view === 'devices' ? deviceFilter : clientFilter
+  const searchable = view === 'devices' || view === 'clients'
+  const needle = query.trim().toLocaleLowerCase()
+  const rows = searchable
+    ? sourceRows.filter((row) => {
+        if (
+          needle &&
+          ![row.name, row.model, row.ipAddress, row.macAddress, row.type].some((value) =>
+            value?.toLocaleLowerCase().includes(needle),
+          )
+        )
+          return false
+        return (
+          filter === 'all' ||
+          (view === 'devices' &&
+            (filter === 'updates'
+              ? row.firmwareUpdatable === true
+              : filter === 'not-online'
+                ? !!row.state && row.state !== 'ONLINE' && row.state !== 'UNKNOWN'
+                : row.state === filter)) ||
+          (view === 'clients' && row.type === filter)
+        )
+      })
+    : sourceRows
+  const filters =
+    view === 'devices'
+      ? [
+          ['all', 'All'],
+          ['ONLINE', 'Online'],
+          ['OFFLINE', 'Offline'],
+          ['updates', 'Updates'],
+          ...(deviceFilter === 'not-online' ? [['not-online', 'Not online']] : []),
+        ]
+      : [
+          ['all', 'All'],
+          ...Array.from(
+            new Set(sourceRows.map((row) => row.type).filter((type): type is string => !!type)),
+          ).map((type) => [type, human(type)]),
+        ]
+  const { columns, action } = inventoryTable(props, rows, sourceRows)
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {searchable && (
@@ -294,7 +294,14 @@ export function Inventory({
       {searchable && sourceRows.length > 0 && !rows.length ? (
         <EmptyState title="No matches" />
       ) : (
-        <DataTable rows={rows} columns={columns} action={action} />
+        <DataTable
+          rows={rows}
+          rowKey={(row) =>
+            row.id || (row.siteId ? JSON.stringify([row.hostId, row.siteId]) : JSON.stringify(row))
+          }
+          columns={columns}
+          action={action}
+        />
       )}
     </div>
   )

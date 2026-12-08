@@ -1,5 +1,5 @@
 import { gatewayActivationEpoch, host, type PluginContext } from '@hermes/plugin-sdk'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { findRoute, listRoutes } from '../api/unifi'
 import type { Roster } from '../types'
 
@@ -21,7 +21,7 @@ function savePreference(ctx: PluginContext, key: string) {
   }
 }
 
-export function useAgents(ctx: PluginContext, invalidate: () => void) {
+export function useAgents(ctx: PluginContext) {
   const [epoch, setEpoch] = useState(() => gatewayActivationEpoch())
   const [roster, setRoster] = useState<Roster>({
     epoch: -1,
@@ -30,26 +30,28 @@ export function useAgents(ctx: PluginContext, invalidate: () => void) {
     failed: false,
   })
   const [selectedKey, setSelectedKey] = useState(() => readPreference(ctx))
-  const request = useRef(0)
-  const alive = useRef(true)
+  const [reset, setReset] = useState(0)
+  const invalidation = useRef(0)
+  const request = useRef<AbortController | null>(null)
   const route = roster.epoch === epoch ? findRoute(roster.routes, selectedKey) : undefined
 
   useEffect(() => {
-    alive.current = true
     // Observe local SDK state only. Never poll UniFi.
     const stop = ctx.setInterval(() => setEpoch(gatewayActivationEpoch()), 250)
-    return () => {
-      alive.current = false
-      request.current++
-      stop()
-    }
+    return () => stop()
   }, [ctx])
 
-  async function reload() {
+  const invalidate = useCallback(() => {
+    invalidation.current++
+    setReset((value) => value + 1)
+  }, [])
+  const reload = useCallback(async () => {
     const capturedEpoch = gatewayActivationEpoch()
-    const id = ++request.current
+    request.current?.abort()
+    const controller = new AbortController()
+    request.current = controller
     const stillCurrent = () =>
-      alive.current && request.current === id && gatewayActivationEpoch() === capturedEpoch
+      !controller.signal.aborted && gatewayActivationEpoch() === capturedEpoch
     invalidate()
     setRoster({ epoch: capturedEpoch, routes: [], loading: true, failed: false })
     try {
@@ -69,10 +71,11 @@ export function useAgents(ctx: PluginContext, invalidate: () => void) {
       if (stillCurrent())
         setRoster({ epoch: capturedEpoch, routes: [], loading: false, failed: true })
     }
-  }
+  }, [invalidate])
   useEffect(() => {
     void reload()
-  }, [epoch])
+    return () => request.current?.abort()
+  }, [ctx, epoch, reload])
 
   function choose(key: string) {
     if (key && !findRoute(roster.routes, key)) return false
@@ -84,6 +87,8 @@ export function useAgents(ctx: PluginContext, invalidate: () => void) {
   return {
     epoch,
     route,
+    reset,
+    invalidation,
     selectedKey,
     roster,
     routes: roster.epoch === epoch ? roster.routes : [],

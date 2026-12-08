@@ -1,3 +1,4 @@
+import { routeKey } from '../api/unifi'
 import type { AgentRoster, ProfileRoute } from '../types'
 
 export interface AgentEntry {
@@ -14,15 +15,20 @@ export interface AgentGroup {
   entries: AgentEntry[]
 }
 export function agentGroups(routes: ProfileRoute[], metadata?: AgentRoster): AgentGroup[] {
+  const sources = new Map<string, AgentRoster['sources'][number]>()
+  for (const source of metadata?.sources ?? []) {
+    if (!sources.has(source.connectionId)) sources.set(source.connectionId, source)
+  }
+  const agents = new Map<string, AgentRoster['agents'][number]>()
+  for (const agent of metadata?.agents ?? []) {
+    const key = routeKey({ ...agent, targetProfile: agent.targetProfile || agent.profile })
+    if (!agents.has(key)) agents.set(key, agent)
+  }
+
   const groups = new Map<string, AgentGroup>()
   for (const route of routes) {
-    const source = metadata?.sources?.find((item) => item.connectionId === route.connectionId)
-    const row = metadata?.agents?.find(
-      (item) =>
-        item.connectionId === route.connectionId &&
-        item.profile === route.profile &&
-        (item.targetProfile || item.profile) === route.targetProfile,
-    )
+    const source = sources.get(route.connectionId)
+    const row = agents.get(routeKey(route))
     const group = groups.get(route.connectionId) ?? {
       id: route.connectionId,
       label:
