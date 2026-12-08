@@ -91,8 +91,44 @@ export function Inventory({
       break
     case 'devices':
       columns = [
-        ['Device', (row) => <div className="flex items-center gap-2"><span className="text-muted-foreground"><Codicon name="server" size="1rem" /></span><div className="min-w-0"><div className="font-medium">{name(row)}</div>{row.model && <div className="font-mono text-xs text-muted-foreground">{row.model}</div>}</div></div>],
-        ['Status', row => <span className="flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: '50%', background: row.state === 'ONLINE' ? 'var(--color-emerald-500, #10b981)' : row.state === 'OFFLINE' ? 'var(--color-red-500, #ef4444)' : 'var(--ui-text-tertiary)' }} />{human(row.state)}</span>],
+        [
+          'Device',
+          (row) => (
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">
+                <Codicon name="server" size="1rem" />
+              </span>
+              <div className="min-w-0">
+                <div className="font-medium">{name(row)}</div>
+                {row.model && (
+                  <div className="font-mono text-xs text-muted-foreground">{row.model}</div>
+                )}
+              </div>
+            </div>
+          ),
+        ],
+        [
+          'Status',
+          (row) => (
+            <span className="flex items-center gap-1.5 whitespace-nowrap">
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  background:
+                    row.state === 'ONLINE'
+                      ? 'var(--color-emerald-500, #10b981)'
+                      : row.state === 'OFFLINE'
+                        ? 'var(--color-red-500, #ef4444)'
+                        : 'var(--ui-text-tertiary)',
+                }}
+              />
+              {human(row.state)}
+            </span>
+          ),
+        ],
         [
           'Firmware',
           (row) => (
@@ -106,7 +142,23 @@ export function Inventory({
             </span>
           ),
         ],
-        ...(sourceRows.some(row => row.uplink?.deviceId) ? [['Uplink', (row: InventoryRow) => { const id = row.uplink?.deviceId; return id ? <span title={id}>{sourceRows.find(item => item.id === id)?.name || 'Unresolved'}</span> : EMPTY }] as Column<InventoryRow>] : []),
+        ...(sourceRows.some((row) => row.uplink?.deviceId)
+          ? [
+              [
+                'Uplink',
+                (row: InventoryRow) => {
+                  const id = row.uplink?.deviceId
+                  return id ? (
+                    <span title={id}>
+                      {sourceRows.find((item) => item.id === id)?.name || 'Unresolved'}
+                    </span>
+                  ) : (
+                    EMPTY
+                  )
+                },
+              ] as Column<InventoryRow>,
+            ]
+          : []),
         ...optionalColumn(sourceRows, 'ipAddress', 'IP address'),
         ...optionalColumn(sourceRows, 'macAddress', 'MAC address'),
         ...optionalColumn(sourceRows, 'adoptedAt', 'Adopted', date),
@@ -222,7 +274,11 @@ export function Inventory({
               key={id}
               variant={filter === id ? 'secondary' : 'ghost'}
               aria-pressed={filter === id}
-              onClick={() => view === 'devices' ? onDeviceFilterChange?.(id as DeviceFilter) : setClientFilter(id)}
+              onClick={() =>
+                view === 'devices'
+                  ? onDeviceFilterChange?.(id as DeviceFilter)
+                  : setClientFilter(id)
+              }
             >
               {label}
             </Button>

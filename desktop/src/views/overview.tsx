@@ -32,10 +32,23 @@ export function deviceSegments(data: ViewData) {
     })
   return { segments, sampled, total }
 }
-export function Overview({ data, onDevices, onDiagnostics }: { data: ViewData; onDevices: (filter: DeviceFilter) => void; onDiagnostics: () => void }) {
+export function Overview({
+  data,
+  onDevices,
+  onDiagnostics,
+}: {
+  data: ViewData
+  onDevices: (filter: DeviceFilter) => void
+  onDiagnostics: () => void
+}) {
   const { segments, sampled, total } = deviceSegments(data)
   const states = data.device_states_in_sample
-  const notOnline = Object.entries(states || {}).filter(([state, count]) => state !== 'ONLINE' && state !== 'UNKNOWN' && Number.isInteger(count) && count > 0).reduce((sum, [, count]) => sum + count, 0)
+  const notOnline = Object.entries(states || {})
+    .filter(
+      ([state, count]) =>
+        state !== 'ONLINE' && state !== 'UNKNOWN' && Number.isInteger(count) && count > 0,
+    )
+    .reduce((sum, [, count]) => sum + count, 0)
   const updates = data.firmware_updates_in_sample
   const partial = data.device_states_complete === false || total > sampled
   const scopeLabel = partial ? ' in sample' : ''
@@ -43,7 +56,11 @@ export function Overview({ data, onDevices, onDiagnostics }: { data: ViewData; o
     <div className="flex flex-col gap-3">
       <Metrics
         items={[
-          ['Devices', number(data.device_count), notOnline > 0 ? `${number(notOnline)} not online${scopeLabel}` : undefined],
+          [
+            'Devices',
+            number(data.device_count),
+            notOnline > 0 ? `${number(notOnline)} not online${scopeLabel}` : undefined,
+          ],
           ['Connected clients', number(data.connected_client_count)],
           ['Firmware updates', number(updates), partial ? 'Sample' : undefined],
           ['UniFi Network', data.application?.applicationVersion],
@@ -93,9 +110,31 @@ export function Overview({ data, onDevices, onDiagnostics }: { data: ViewData; o
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">Worth a look</h3>
         <div className="overflow-hidden rounded-lg border border-(--ui-stroke-secondary)">
-          {notOnline > 0 && <OverviewAction icon="warning" tone="warn" title={`${notOnline} not online${scopeLabel}`} button="Show offline devices" onClick={() => onDevices('not-online')} />}
-          {isNumber(updates) && updates > 0 && <OverviewAction icon="cloud-download" tone="info" title={`${updates} firmware update${updates === 1 ? '' : 's'}${scopeLabel}`} button="Show firmware updates" onClick={() => onDevices('updates')} />}
-          <OverviewAction icon="pulse" title="Check device health" button="Diagnose" onClick={onDiagnostics} last />
+          {notOnline > 0 && (
+            <OverviewAction
+              icon="warning"
+              tone="warn"
+              title={`${notOnline} not online${scopeLabel}`}
+              button="Show non-online devices"
+              onClick={() => onDevices('not-online')}
+            />
+          )}
+          {isNumber(updates) && updates > 0 && (
+            <OverviewAction
+              icon="cloud-download"
+              tone="info"
+              title={`${updates} firmware update${updates === 1 ? '' : 's'}${scopeLabel}`}
+              button="Show firmware updates"
+              onClick={() => onDevices('updates')}
+            />
+          )}
+          <OverviewAction
+            icon="pulse"
+            title="Check device health"
+            button="Diagnose"
+            onClick={onDiagnostics}
+            last
+          />
         </div>
       </section>
       {data.note && (
@@ -107,12 +146,41 @@ export function Overview({ data, onDevices, onDiagnostics }: { data: ViewData; o
   )
 }
 
-function OverviewAction({ icon, title, button, onClick, tone, last }: {
-  icon: string; title: string; button: string; onClick: () => void; tone?: 'warn' | 'info'; last?: boolean
+function OverviewAction({
+  icon,
+  title,
+  button,
+  onClick,
+  tone,
+  last,
+}: {
+  icon: string
+  title: string
+  button: string
+  onClick: () => void
+  tone?: 'warn' | 'info'
+  last?: boolean
 }) {
-  return <div className="flex items-center gap-3 p-3" style={{ borderBottom: last ? undefined : '1px solid var(--ui-stroke-secondary)' }}>
-    <span className={tone === 'warn' ? 'text-amber-500' : tone === 'info' ? 'text-primary' : 'text-muted-foreground'}><Codicon name={icon} size="1rem" /></span>
-    <span className="mr-auto min-w-0 font-medium">{title}</span>
-    <Button variant="secondary" onClick={onClick} aria-label={button}>{button === 'Diagnose' ? 'Diagnose' : 'Show'} <Codicon name="arrow-right" /></Button>
-  </div>
+  return (
+    <div
+      className="flex items-center gap-3 p-3"
+      style={{ borderBottom: last ? undefined : '1px solid var(--ui-stroke-secondary)' }}
+    >
+      <span
+        className={
+          tone === 'warn'
+            ? 'text-amber-500'
+            : tone === 'info'
+              ? 'text-primary'
+              : 'text-muted-foreground'
+        }
+      >
+        <Codicon name={icon} size="1rem" />
+      </span>
+      <span className="mr-auto min-w-0 font-medium">{title}</span>
+      <Button variant="secondary" onClick={onClick} aria-label={button}>
+        {button === 'Diagnose' ? 'Diagnose' : 'Show'} <Codicon name="arrow-right" />
+      </Button>
+    </div>
+  )
 }

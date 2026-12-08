@@ -14,7 +14,15 @@ import { SectionSidebar, useCompactLayout } from './components/section-sidebar'
 import { NoAgent, ViewError, ViewLoading } from './components/view-states'
 import { useAgents } from './hooks/use-agents'
 import { useUniFiQuery } from './hooks/use-unifi-query'
-import { tabs, type DetailView, type DeviceFilter, type Tab, type View, type ViewData, type Selection } from './types'
+import {
+  tabs,
+  type DetailView,
+  type DeviceFilter,
+  type Tab,
+  type View,
+  type ViewData,
+  type Selection,
+} from './types'
 import { date, display } from './utils/formatters'
 import { ClientDetail } from './views/client-detail'
 import { DeviceDetail } from './views/device-detail'
@@ -48,7 +56,9 @@ function ViewContent({
         <Overview
           data={data}
           onDevices={onDevices}
-          onDiagnostics={() => change({ view: 'diagnostics', offset: 0, identifier: '', detailName: '' })}
+          onDiagnostics={() =>
+            change({ view: 'diagnostics', offset: 0, identifier: '', detailName: '' })
+          }
         />
       )
     case 'device-stats':
@@ -168,183 +178,220 @@ function Dashboard({
   const showSplit = !!saved
 
   return (
-    <div ref={container} className="flex h-full min-h-0 w-full flex-col text-sm" style={{ height: "100%", minHeight: 0 }}>
-        <header className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2" style={{ borderBottom: "1px solid var(--ui-stroke-secondary)" }}>
-          <div className="mr-auto flex min-w-0 items-center gap-2">
-            <Codicon name="server" className="text-primary" size="1.1rem" />
-            <h1 className="text-base font-semibold">UniFi Network</h1>
-            <Badge variant="outline">Read only</Badge>
-          </div>
-          <AgentSelector
-            routes={routes}
-            metadata={roster.metadata}
-            route={route}
-            loading={roster.loading}
-            choose={agents.choose}
-          />
-          <Button
-            onClick={() => navigateSection('sites')}
-            disabled={!route}
-            title="Choose Network site"
-          >
-            Site: {active.siteName || (active.site ? 'Selected' : 'Auto')}
-          </Button>
-          {data?.connection && (
-            <Badge variant="success">{data.connection === 'cloud' ? 'Cloud' : 'Local'}</Badge>
-          )}
-          {current?.loadedAt && (
-            <span className="text-xs text-muted-foreground" title={date(current.loadedAt)}>
-              {new Date(current.loadedAt).toLocaleTimeString()}
-            </span>
-          )}
-          <Button
-            onClick={() => void agents.reload()}
-            loading={roster.loading}
-            title="Reload agents"
-            aria-label="Reload agents"
-          >
-            <icons.Users aria-hidden="true" />
-          </Button>
-          <Button
-            onClick={refresh}
-            disabled={!route}
-            loading={busy}
-            variant="secondary"
-            title="Refresh"
-            aria-label="Refresh"
-          >
-            <icons.RefreshCw aria-hidden="true" />{!compact && "Refresh"}
-          </Button>
-        </header>
-        <div className="flex min-h-0 flex-1" style={{ minHeight: 0 }}>
-          <SectionSidebar active={activeTab} disabled={!route} compact={compact} collapsed={collapsed} toggle={() => setCollapsed(value => !value)} onNavigate={navigateSection} />
-          <div className="min-w-0 flex-1" style={{ minWidth: 0 }}>
-            <ScrollArea className="h-full min-h-0 w-full">
-              <main className="mx-auto flex min-w-0 flex-col gap-4 p-4" style={{ maxWidth: 1440 }}>
-                {roster.failed && <ViewError title="Unable to list Hermes agents" description="Check your connection and reload agents." retry={() => void agents.reload()} />}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Heading title={detail && active.detailName ? active.detailName : view === 'sites' ? 'Network sites' : view === 'cloud-hosts' ? 'Consoles' : title} />
-              <div className="flex flex-wrap gap-1">
-                {active.site && (
-                  <Button
-                    onClick={() =>
-                      navigate({
-                        site: '',
-                        siteName: '',
-                        offset: 0,
-                        identifier: '',
-                        detailName: '',
-                        view: detail ? activeTab : view,
-                      })
-                    }
-                  >
-                    Clear site
-                  </Button>
-                )}
-                {detail && <Button onClick={closeDetail}>Back to inventory</Button>}
+    <div
+      ref={container}
+      className="flex h-full min-h-0 w-full flex-col text-sm"
+      style={{ height: '100%', minHeight: 0 }}
+    >
+      <header
+        className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2"
+        style={{ borderBottom: '1px solid var(--ui-stroke-secondary)' }}
+      >
+        <div className="mr-auto flex min-w-0 items-center gap-2">
+          <Codicon name="server" className="text-primary" size="1.1rem" />
+          <h1 className="text-base font-semibold">UniFi Network</h1>
+          <Badge variant="outline">Read only</Badge>
+        </div>
+        <AgentSelector
+          routes={routes}
+          metadata={roster.metadata}
+          route={route}
+          loading={roster.loading}
+          choose={agents.choose}
+        />
+        <Button
+          onClick={() => navigateSection('sites')}
+          disabled={!route}
+          title="Choose Network site"
+        >
+          Site: {active.siteName || (active.site ? 'Selected' : 'Auto')}
+        </Button>
+        {data?.connection && (
+          <Badge variant="success">{data.connection === 'cloud' ? 'Cloud' : 'Local'}</Badge>
+        )}
+        {current?.loadedAt && (
+          <span className="text-xs text-muted-foreground" title={date(current.loadedAt)}>
+            {new Date(current.loadedAt).toLocaleTimeString()}
+          </span>
+        )}
+        <Button
+          onClick={() => void agents.reload()}
+          loading={roster.loading}
+          title="Reload agents"
+          aria-label="Reload agents"
+        >
+          <icons.Users aria-hidden="true" />
+        </Button>
+        <Button
+          onClick={refresh}
+          disabled={!route}
+          loading={busy}
+          variant="secondary"
+          title="Refresh"
+          aria-label="Refresh"
+        >
+          <icons.RefreshCw aria-hidden="true" />
+          {!compact && 'Refresh'}
+        </Button>
+      </header>
+      <div className="flex min-h-0 flex-1" style={{ minHeight: 0 }}>
+        <SectionSidebar
+          active={activeTab}
+          disabled={!route}
+          compact={compact}
+          collapsed={collapsed}
+          toggle={() => setCollapsed((value) => !value)}
+          onNavigate={navigateSection}
+        />
+        <div className="min-w-0 flex-1" style={{ minWidth: 0 }}>
+          <ScrollArea className="h-full min-h-0 w-full">
+            <main className="mx-auto flex min-w-0 flex-col gap-4 p-4" style={{ maxWidth: 1440 }}>
+              {roster.failed && (
+                <ViewError
+                  title="Unable to list Hermes agents"
+                  description="Check your connection and reload agents."
+                  retry={() => void agents.reload()}
+                />
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Heading
+                  title={
+                    detail && active.detailName
+                      ? active.detailName
+                      : view === 'sites'
+                        ? 'Network sites'
+                        : view === 'cloud-hosts'
+                          ? 'Consoles'
+                          : title
+                  }
+                />
+                <div className="flex flex-wrap gap-1">
+                  {active.site && (
+                    <Button
+                      onClick={() =>
+                        navigate({
+                          site: '',
+                          siteName: '',
+                          offset: 0,
+                          identifier: '',
+                          detailName: '',
+                          view: detail ? activeTab : view,
+                        })
+                      }
+                    >
+                      Clear site
+                    </Button>
+                  )}
+                  {detail && <Button onClick={closeDetail}>Back to inventory</Button>}
+                </div>
               </div>
-            </div>
-            {showSplit && saved && (
-              <div
-                className="text-xs text-muted-foreground"
-                title="The inventory is the last loaded page. Refresh reloads the selected detail."
-              >
-                Inventory · last loaded page
-              </div>
-            )}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start' }}>
-              {shownInventory && (
-                <div style={{ flex: showSplit ? '999 1 560px' : '1 1 100%', minWidth: 0 }}>
-                  <Inventory
-                    key={JSON.stringify([
-                      inventoryView,
-                      active.site,
-                      saved?.offset ?? active.offset,
-                    ])}
-                    view={inventoryView}
-                    data={shownInventory}
-                    selectedSite={active.site}
-                    onSelect={() => {}}
-                    onDetail={openDetail}
-                    deviceFilter={deviceFilter}
-                    onDeviceFilterChange={setDeviceFilter}
-                  />
+              {showSplit && saved && (
+                <div
+                  className="text-xs text-muted-foreground"
+                  title="The inventory is the last loaded page. Refresh reloads the selected detail."
+                >
+                  Inventory · last loaded page
                 </div>
               )}
-              <div
-                style={{
-                  flex: showSplit ? '1 1 340px' : '1 1 100%',
-                  minWidth: 0,
-                  maxWidth: showSplit ? 440 : undefined,
-                }}
-                className="flex flex-col gap-3"
-              >
-                {detail && view !== 'client' && (
-                  <div className="flex gap-1">
-                    <Button
-                      variant={view === 'device' ? 'secondary' : 'ghost'}
-                      onClick={() => change({ view: 'device' })}
-                    >
-                      Details
-                    </Button>
-                    <Button
-                      variant={view === 'device-stats' ? 'secondary' : 'ghost'}
-                      onClick={() => change({ view: 'device-stats' })}
-                    >
-                      Statistics
-                    </Button>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start' }}>
+                {shownInventory && (
+                  <div style={{ flex: showSplit ? '999 1 560px' : '1 1 100%', minWidth: 0 }}>
+                    <Inventory
+                      key={JSON.stringify([
+                        inventoryView,
+                        active.site,
+                        saved?.offset ?? active.offset,
+                      ])}
+                      view={inventoryView}
+                      data={shownInventory}
+                      selectedSite={active.site}
+                      onSelect={() => {}}
+                      onDetail={openDetail}
+                      deviceFilter={deviceFilter}
+                      onDeviceFilterChange={setDeviceFilter}
+                    />
                   </div>
                 )}
-                {error && (
-                  <ViewError
-                    title={`Unable to load ${title.toLowerCase()}`}
-                    description={errorMessage(error)}
-                    retry={refresh}
-                  />
-                )}
-                {!route && !roster.failed && (
-                  <NoAgent loading={roster.loading} unavailable={!!selectedKey} />
-                )}
-                {busy && route && <ViewLoading title={title} agent={route.profile} />}
-                {data && (
-                  <>
-                    {data.fallback_reason && (
-                      <p className="text-xs text-muted-foreground">
-                        Cloud unavailable; using verified local fallback.
-                      </p>
-                    )}
-                    {(!shownInventory || detail) && (
-                      <ViewContent view={view} data={data} change={navigate} site={active.site} onDevices={filter => navigateSection('devices', filter)} />
-                    )}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      {!detail && view !== 'overview' && (
-                        <span className="text-xs text-muted-foreground">
-                          {display(data.count ?? data.devices_examined)}
-                          {data.total_count != null || data.total_devices != null
-                            ? ` / ${display(data.total_count ?? data.total_devices)}`
-                            : ''}
-                          {data.complete === false ? ' · Partial' : ''}
-                        </span>
-                      )}
-                      {active.offset > 0 && (
-                        <Button onClick={() => change({ offset: 0 })}>First page</Button>
-                      )}
-                      {typeof data.next_offset === 'number' &&
-                        Number.isInteger(data.next_offset) && (
-                          <Button onClick={() => change({ offset: data.next_offset as number })}>
-                            {view === 'diagnostics' ? 'Examine next 5' : 'Next page'}
-                          </Button>
-                        )}
+                <div
+                  style={{
+                    flex: showSplit ? '1 1 340px' : '1 1 100%',
+                    minWidth: 0,
+                    maxWidth: showSplit ? 440 : undefined,
+                  }}
+                  className="flex flex-col gap-3"
+                >
+                  {detail && view !== 'client' && (
+                    <div className="flex gap-1">
+                      <Button
+                        variant={view === 'device' ? 'secondary' : 'ghost'}
+                        onClick={() => change({ view: 'device' })}
+                      >
+                        Details
+                      </Button>
+                      <Button
+                        variant={view === 'device-stats' ? 'secondary' : 'ghost'}
+                        onClick={() => change({ view: 'device-stats' })}
+                      >
+                        Statistics
+                      </Button>
                     </div>
-                    <TechnicalData data={data} />
-                  </>
-                )}
+                  )}
+                  {error && (
+                    <ViewError
+                      title={`Unable to load ${title.toLowerCase()}`}
+                      description={errorMessage(error)}
+                      retry={refresh}
+                    />
+                  )}
+                  {!route && !roster.failed && (
+                    <NoAgent loading={roster.loading} unavailable={!!selectedKey} />
+                  )}
+                  {busy && route && <ViewLoading title={title} agent={route.profile} />}
+                  {data && (
+                    <>
+                      {data.fallback_reason && (
+                        <p className="text-xs text-muted-foreground">
+                          Cloud unavailable; using verified local fallback.
+                        </p>
+                      )}
+                      {(!shownInventory || detail) && (
+                        <ViewContent
+                          view={view}
+                          data={data}
+                          change={navigate}
+                          site={active.site}
+                          onDevices={(filter) => navigateSection('devices', filter)}
+                        />
+                      )}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {!detail && view !== 'overview' && (
+                          <span className="text-xs text-muted-foreground">
+                            {display(data.count ?? data.devices_examined)}
+                            {data.total_count != null || data.total_devices != null
+                              ? ` / ${display(data.total_count ?? data.total_devices)}`
+                              : ''}
+                            {data.complete === false ? ' · Partial' : ''}
+                          </span>
+                        )}
+                        {active.offset > 0 && (
+                          <Button onClick={() => change({ offset: 0 })}>First page</Button>
+                        )}
+                        {typeof data.next_offset === 'number' &&
+                          Number.isInteger(data.next_offset) && (
+                            <Button onClick={() => change({ offset: data.next_offset as number })}>
+                              {view === 'diagnostics' ? 'Examine next 5' : 'Next page'}
+                            </Button>
+                          )}
+                      </div>
+                      <TechnicalData data={data} />
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-              </main>
-            </ScrollArea>
-          </div>
+            </main>
+          </ScrollArea>
         </div>
+      </div>
     </div>
   )
 }
