@@ -18,13 +18,8 @@ jobs:
         working-directory: desktop
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Refresh patched Vitest lock (branch-only)
-        run: |
-          npm install --package-lock-only --ignore-scripts
-          echo 'DESKTOP_FILE_BEGIN package-lock.json'
-          cat package-lock.json
-          echo 'DESKTOP_FILE_END package-lock.json'
-          npm ci
+      - name: Install locked Desktop dependencies
+        run: npm ci
       - name: Verify reproducible Desktop bundle
         run: npm run check:bundle
       - name: Format check
