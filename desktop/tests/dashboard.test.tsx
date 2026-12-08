@@ -47,6 +47,8 @@ function harness(preference = '') {
   }
   render(<App ctx={ctx} />)
   async function flush() {
+    // Allow React to commit effects before draining the SDK's deferred callbacks.
+    await act(async () => {})
     await act(async () => {
       for (const timer of timers.splice(0)) if (!timer.canceled) timer.run()
     })
@@ -66,6 +68,7 @@ function harness(preference = '') {
         (screen.getByRole('button', { name: 'UniFi agent' }) as HTMLButtonElement).disabled,
       ).toBe(false),
     )
+    await act(async () => {})
   }
   return { flush, choose, click, ready, stored: () => stored }
 }
@@ -192,12 +195,13 @@ test('site selection, details, stats and pagination use the same scoped RPC', as
   await waitFor(() => expect(screen.getByText('CPU utilization')).toBeTruthy())
 })
 
-test('native UI states and selected tabs follow the loading lifecycle', async () => {
+test('native UI states and sidebar selection follow the loading lifecycle', async () => {
   const h = harness(routeKey(remote))
   await h.ready()
   expect(screen.getByRole('button', { name: 'Overview' }).getAttribute('aria-current')).toBe('page')
   expect(document.querySelector('[data-slot="skeleton"]')).not.toBeNull()
   await h.flush()
+  await screen.findByText('19')
   expect(document.querySelector('[data-slot="skeleton"]')).toBeNull()
   host.requestProfile.mockResolvedValue({ success: true, data: { data: [], count: 0 } })
   h.click('Clients')

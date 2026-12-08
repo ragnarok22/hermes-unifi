@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The 0.1 and 0.2 series are read-only. On December 8, 2026, v0.2.0 passed live cloud acceptance on UX7 with UniFi Network 10.6.109 and Hermes Agent 0.23.6: all 12 tools executed successfully in Telegram, including automatic console discovery and client pagination (13 successful calls). Authenticated cloud requests used certificate and hostname verification. No known UniFi API keys were found in the 13 tool results and 60 session log lines reviewed.
+The 0.1, 0.2 and 0.3 series are read-only. On December 8, 2026, v0.2.0 passed live cloud acceptance on UX7 with UniFi Network 10.6.109 and Hermes Agent 0.23.6: all 12 tools executed successfully in Telegram, including automatic console discovery and client pagination (13 successful calls). Authenticated cloud requests used certificate and hostname verification. No known UniFi API keys were found in the 13 tool results and 60 session log lines reviewed.
 
 Acceptance applies only to the tested read-only cloud path. It is not a global credential audit or independent security certification. Effective write permissions were not tested; use the narrowest supported key. Local mode previously passed functional testing with a temporary TLS exception, not production TLS acceptance. Auto mode has automated coverage but has not passed live fallback acceptance. Use a patched runtime and trusted TLS in production.
 
@@ -23,7 +23,7 @@ The optional desktop half uses Hermes' authenticated, registry-routed plugin JSO
 Only fixed, read-only views are exposed. The frontend selects an authorized route descriptor from Hermes' registry. The backend profile parameter is an identity assertion,
 not a profile selector; the backend resolves settings using Hermes' active request scope
 and existing profile checks. The frontend does not receive keys, make UniFi requests,
-store snapshots persistently or submit agent prompts automatically. Reads are triggered by opening the panel with a previously chosen, revalidated route, selecting an agent, navigation or manual refresh. Only the explicitly chosen route identity is stored, never inventory or credentials. No background UniFi polling is performed. Desktop and its hosted-profile routing still require live acceptance.
+store snapshots persistently or submit agent prompts automatically. Reads are triggered by opening the panel with a previously chosen, revalidated route, selecting an agent, navigation or manual refresh. Only the explicitly chosen route identity is stored, never inventory or credentials. No background UniFi polling is performed. Remote cloud reads in Desktop and the final layout were accepted by the maintainer. Automated profile isolation checks remain in place; full live cross-profile isolation and clean-install acceptance have not been documented.
 
 ## Reporting a vulnerability
 

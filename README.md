@@ -106,15 +106,15 @@ Wi-Fi, Site Manager and diagnostics into Hermes Desktop. It uses the same
 read-only tools and profile configuration as Telegram and CLI.
 
 1. Install and enable the agent plugin on the intended backend/profile.
-2. In Desktop, open **Capabilities → Plugins**, rescan, and enable the UniFi desktop half.
+2. In Desktop, open **Hermes Market** and install or enable the UniFi desktop half from the same release (older Desktop layouts may use **Capabilities → Plugins**).
    For a remote backend, install the desktop half on the machine running Desktop
    using the reviewed release's source (the backend alone cannot copy it remotely).
-3. Open **UniFi** from the sidebar. Choose the agent where UniFi is configured from the **Agent** menu, and the Overview loads automatically. Tabs, site selection, details and pagination load automatically; use **Refresh** for a new snapshot. Desktop remembers only your explicitly selected agent route and revalidates it when reopening. Opening a chat is not enough to select an agent for the panel.
-   Select a Network site from the Sites view if your profile has several. If RPC is unavailable, update and enable the agent plugin on that backend and restart its gateway.
+3. Open **UniFi** from the sidebar. Choose the agent where UniFi is configured from the **Agent** menu, and the Overview loads automatically. Sidebar navigation, site selection, details and pagination load automatically; use **Refresh** for a new snapshot. Desktop remembers only your explicitly selected agent route and revalidates it when reopening. Opening a chat is not enough to select an agent for the panel.
+   Select a Network site from the Network sites view if your profile has several. If RPC is unavailable, update and enable the agent plugin on that backend and restart its gateway.
 
 The page loads on opening and navigation (no background UniFi polling), never sends keys to the frontend,
 and discards results when the selected agent or gateway changes. Requests use Hermes' registry-routed native plugin RPC, not the active gateway's REST scope. No network settings can be
-edited from this page. Desktop live acceptance is pending for v0.3.0.
+edited from this page. The maintainer confirmed live remote-cloud reads and visually accepted the final Desktop layout on December 8, 2026. Automated tests cover profile isolation; a complete live cross-profile acceptance run and clean-install acceptance have not been documented.
 
 ## Try it
 
@@ -168,7 +168,7 @@ An unpinned initial install uses the default branch, not necessarily a stable re
 
 ## Compatibility and security
 
-Tested on UniFi Express 7 (UX7), UniFi Network 10.6.109 and Hermes Agent 0.23.6, including Telegram.
+Tested on UniFi Express 7 (UX7), UniFi Network 10.6.109 and Hermes Agent 0.23.6, including Telegram and remote Hermes Desktop cloud reads.
 
 | Mode | Live validation |
 | --- | --- |
