@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0] — Unreleased
+
+- Add an opt-in native Hermes Desktop page for network inventory, device/client details, Site Manager and diagnostics.
+- Reuse the existing read-only tool handlers through profile-aware, namespace-scoped GET routes; keep all credentials on the backend.
+- Support manual refresh, site selection, pagination and stale-response rejection on gateway/profile switches.
+- Add Desktop contract checks; live Desktop acceptance remains pending. No changes to the existing agent tool names or connection modes.
+
 ## [0.2.0] — 2026-12-08
 
 - Automatically discover a single accessible cloud console when no host ID is configured; keep explicit host selection for multiple consoles and offline fallback.

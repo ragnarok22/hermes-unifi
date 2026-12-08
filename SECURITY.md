@@ -17,6 +17,15 @@ Acceptance applies only to the tested read-only cloud path. It is not a global c
 - Error and audit logs from the plugin omit credentials, payloads and resource IDs. Host/runtime debug logging and conversation history are separate; do not enable HTTP wire logging with live secrets.
 - Plugins execute in the Hermes process and are not a sandbox. Restrict network access and permissions at the OS/controller level; the API key may permit actions outside this plugin.
 
+## Desktop (v0.3.0)
+
+The optional desktop half uses Hermes' authenticated, profile-aware plugin API namespace.
+Only fixed, read-only views are exposed. The requested profile is an identity assertion,
+not a profile selector; the backend resolves settings using Hermes' active request scope
+and existing profile checks. The frontend does not receive keys, make UniFi requests,
+store snapshots persistently or submit agent prompts automatically. Refreshes are user
+initiated. Desktop and its hosted-profile routing still require live acceptance.
+
 ## Reporting a vulnerability
 
 Use GitHub's private vulnerability reporting feature if enabled, or contact the repository maintainer privately. Do not post working credentials, network inventory, or exploit details in public issues. Include the affected version, a minimal reproduction with fake data, and the impact.
