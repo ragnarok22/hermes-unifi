@@ -23,10 +23,14 @@ def main() -> None:
     repo = "ragnarok22/hermes-unifi"
     release_url = f"https://github.com/{repo}/releases/tag/{args.tag}"
     expected_feed = f"https://github.com/{repo}/releases/latest/download/latest.yml"
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+    stable_version = r"[0-9]+\.[0-9]+\.[0-9]+"
+    if not re.fullmatch(stable_version, version):
         raise SystemExit("Only stable semantic versions are supported.")
     if args.tag != f"v{version}" or manifest["version"] != version:
         raise SystemExit("Tag, project and manifest versions must match.")
+    hermes_floor = re.fullmatch(rf">=({stable_version})", str(manifest.get("requires_hermes", "")))
+    if not hermes_floor:
+        raise SystemExit("Expected plugin.yaml requires_hermes to be a minimum stable version.")
     if manifest.get("update_url") != expected_feed:
         raise SystemExit("Unexpected stable update feed URL.")
     if not re.fullmatch(r"[0-9a-f]{40}", args.sha):
@@ -36,7 +40,7 @@ def main() -> None:
     feed = {
         "version": version,
         "released": datetime.now(timezone.utc).isoformat(),
-        "min_hermes": "0.23.6",
+        "min_hermes": hermes_floor[1],
         "artifacts": {"git": args.sha},
         "notes_url": release_url,
     }

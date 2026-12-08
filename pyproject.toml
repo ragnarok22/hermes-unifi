@@ -5,10 +5,16 @@ description = "Native read-only UniFi Network plugin for Hermes Agent"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
+authors = [{ name = "Reinier Hernandez" }]
 dependencies = [
     "httpx>=0.28,<1",
     "pydantic>=2.10,<3",
 ]
+
+[project.urls]
+Repository = "https://github.com/ragnarok22/hermes-unifi"
+Issues = "https://github.com/ragnarok22/hermes-unifi/issues"
+Changelog = "https://github.com/ragnarok22/hermes-unifi/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [

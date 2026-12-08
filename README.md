@@ -27,6 +27,8 @@ Use the local Network Integration API, not the cloud Site Manager API at `api.ui
 
 ### 2. Install and configure
 
+Requires Hermes Agent 0.23.6 or later.
+
 Open [the latest stable release](https://github.com/ragnarok22/hermes-unifi/releases/latest) and copy its pinned installation command. Replace `my-profile` with your Hermes profile name and `RELEASE_SHA` with the release's full commit SHA (for v0.1.0, `b83e9d567bcfc17169168819ed43e5279743caac`):
 
 ```sh
@@ -44,6 +46,8 @@ For the default profile, omit `-p my-profile`.
 - "Which devices are offline on my UniFi network?"
 - "List my connected clients and VLANs."
 - "Check my access points for health issues."
+
+To follow the bundled troubleshooting workflow, ask Hermes to load `hermes-unifi:network-troubleshooting` with `skill_view`.
 
 ## Updates
 
@@ -81,6 +85,8 @@ UNIFI_API_KEY=your-local-api-key
 | `UNIFI_CA_BUNDLE` | Default trust | Trusted PEM CA bundle for private PKI |
 | `UNIFI_TIMEOUT` | `10` | HTTP timeout in seconds (1–20) |
 | `UNIFI_INCLUDE_ADDRESSES` | `false` | Include explicit IP and MAC fields |
+
+For optional settings, values in the active profile's `.env` take precedence over settings saved with `hermes plugins config hermes-unifi`.
 
 Keep TLS verification enabled and use a hostname or IP matching the certificate. Configure credentials separately for each profile; shared overrides and process-environment fallbacks are not supported. Never commit credentials or share them in agent messages. The API key may have broader permissions than the plugin's read-only tools.
 
@@ -134,5 +140,5 @@ Before production use, verify the tools against your own console with a dedicate
 ## Resources
 
 - [UniFi Network API](https://developer.ui.com/network/v10.0.162)
-- [Hermes plugin developer guide](https://github.com/NousResearch/hermes-agent/blob/main/website/docs/developer-guide/plugins/index.md)
+- [Hermes plugin developer guide](https://hermesagent.com/docs/developer-guide/plugins#step-2-write-the-manifest)
 - [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)

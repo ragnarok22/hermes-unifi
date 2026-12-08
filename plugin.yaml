@@ -1,7 +1,9 @@
 name: hermes-unifi
+label: Hermes UniFi
 version: "0.1.1"
+requires_hermes: ">=0.23.6"
 description: Read-only UniFi Network inventory, monitoring and diagnostics using the official local API.
-author: ragnarok22
+author: Reinier Hernandez
 license: MIT
 homepage: https://github.com/ragnarok22/hermes-unifi
 update_url: https://github.com/ragnarok22/hermes-unifi/releases/latest/download/latest.yml
@@ -20,6 +22,7 @@ provides_tools:
 requires_env:
   - name: UNIFI_API_KEY
     description: Profile-specific local UniFi Network API key from Settings > Integrations
+    url: https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API
     secret: true
   - name: UNIFI_HOST
     description: Profile-specific local HTTPS origin of the UniFi console (no path)
@@ -27,26 +30,32 @@ requires_env:
 config_schema:
   site_id:
     type: str
+    label: Site UUID
     default: ""
     description: Restrict site-scoped tools to this site UUID; empty enables selection.
   api_mode:
     type: str
+    label: UniFi API mode
     choices: [console, standalone]
     default: console
     description: UniFi OS console or standalone Network application.
   verify_ssl:
     type: bool
+    label: Verify TLS certificates
     default: true
     description: Verify server TLS certificate. Keep enabled.
   ca_bundle:
     type: str
+    label: Trusted CA bundle
     default: ""
     description: Optional trusted PEM CA bundle path on the Hermes host.
   timeout:
     type: float
+    label: HTTP timeout (seconds)
     default: 10
     description: HTTP timeout in seconds, from 1 to 20.
   include_addresses:
     type: bool
+    label: Include IP and MAC addresses
     default: false
     description: Include explicit IP and MAC address fields in client and device results.

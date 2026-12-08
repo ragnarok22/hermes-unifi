@@ -1,6 +1,11 @@
 ---
 name: network-troubleshooting
 description: Inspect a UniFi network using read-only inventory, client and diagnostic tools.
+author: Reinier Hernandez
+license: MIT
+metadata:
+  hermes:
+    tags: [unifi, network, monitoring, troubleshooting]
 ---
 
 # UniFi network troubleshooting
