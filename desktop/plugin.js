@@ -65,7 +65,7 @@ function overview(data) {
   return jsxs('div', {
     className: 'flex flex-col gap-3',
     children: [
-      jsx('div', { className: 'grid grid-cols-2 gap-2', children: [
+      jsx('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: '10px' }, children: [
         ['Devices', data.device_count], ['Connected clients', data.connected_client_count],
         ['Network version', data.application?.applicationVersion], ['Firmware updates (sample)', data.firmware_updates_in_sample]
       ].map(([label, value]) => jsxs('div', { style: cardStyle, children: [
@@ -98,32 +98,94 @@ function diagnostics(data) {
   })
 }
 
+const routeKey = route => JSON.stringify([route.connectionId, route.profile, route.targetProfile])
+const validRoute = route => route && ['connectionId', 'profile', 'targetProfile'].every(key => typeof route[key] === 'string' && route[key].length > 0)
+const freshSelection = scope => ({ scope, view: 'overview', site: '', offset: 0, identifier: '' })
+
+function backendError(error) {
+  // Never render raw exception text: transport errors can carry internal details.
+  const message = String(error?.message || '')
+  if (/\b401\b|\b403\b|permission.denied|unauthori[sz]ed|forbidden/i.test(message)) {
+    return { code: 'gateway_auth', message: 'Hermes denied access to this agent. Check its connection and session permissions.' }
+  }
+  if (/32601|unknown method|method not found|plugin-rpc-v1/i.test(message)) {
+    return { code: 'rpc_unavailable', message: 'The selected agent does not expose UniFi Desktop RPC. Install or update the agent plugin, enable it and restart its gateway.' }
+  }
+  if (/timed? ?out|deadline/i.test(message)) {
+    return { code: 'gateway_timeout', message: 'The selected agent did not respond in time. Check its connection and try again.' }
+  }
+  return { code: 'gateway_unavailable', message: 'Could not reach the selected agent. Check its connection and plugin enablement.' }
+}
+
+function errorMessage(error) {
+  switch (error?.code) {
+    case 'configuration': return 'UniFi is not configured correctly for this agent. Check its own .env on the Hermes server (cloud or local mode, API key and optional site settings).'
+    case 'profile_scope': return 'Hermes routed this request to a different profile or could not verify its scope. No data was loaded. Refresh the agent list and select the agent again.'
+    case 'unauthorized': return 'UniFi rejected this agent’s API key. Check the key on the Hermes server.'
+    case 'forbidden': return 'The UniFi API key does not have permission for this operation.'
+    case 'connection': return 'The UniFi connection or TLS validation failed. Check the configured endpoint and certificate trust.'
+    case 'site_required': return 'Multiple Network sites are available. Load Sites and select one.'
+    default: return error?.message || 'Unable to load this view.'
+  }
+}
+
 function UniFiPage({ ctx }) {
-  const profile = useValue(host.state.profile)
   const gateway = useValue(host.state.gateway)
   const [epoch, setEpoch] = useState(() => gatewayActivationEpoch())
-  const scope = String(profile) + ':' + String(gateway) + ':' + String(epoch)
-  const [selection, setSelection] = useState({ scope, view: 'overview', site: '', offset: 0, identifier: '' })
+  const [roster, setRoster] = useState({ epoch: -1, routes: [], loading: false, failed: false })
+  const [selected, setSelected] = useState(null)
+  const route = selected?.epoch === epoch && roster.epoch === epoch ? roster.routes.find(item => routeKey(item) === selected.key) : null
+  const scope = route ? JSON.stringify([epoch, routeKey(route)]) : ''
+  const [selection, setSelection] = useState(() => freshSelection(''))
   const [snapshot, setSnapshot] = useState(null)
   const [pending, setPending] = useState(null)
   const request = useRef(0)
+  const rosterRequest = useRef(0)
   const alive = useRef(true)
-  const active = selection.scope === scope ? selection : { scope, view: 'overview', site: '', offset: 0, identifier: '' }
+  const active = selection.scope === scope ? selection : freshSelection(scope)
   const view = active.view
-  const busy = pending?.scope === scope
-  const current = snapshot?.scope === scope && snapshot?.epoch === gatewayActivationEpoch() ? snapshot : null
+  const busy = pending?.scope === scope && !!route
+  const current = snapshot?.scope === scope && snapshot?.epoch === gatewayActivationEpoch() && !!route ? snapshot : null
 
   useEffect(() => {
     alive.current = true
     const stop = ctx.setInterval(() => setEpoch(gatewayActivationEpoch()), 250)
-    return () => { alive.current = false; request.current++; stop() }
+    return () => { alive.current = false; request.current++; rosterRequest.current++; stop() }
   }, [ctx])
 
-  useEffect(() => {
+  async function refreshRoutes() {
+    const capturedEpoch = gatewayActivationEpoch()
+    const id = ++rosterRequest.current
+    const stillCurrent = () => alive.current && rosterRequest.current === id && gatewayActivationEpoch() === capturedEpoch
+    // Invalidate data while refreshing routes, including when an agent was removed.
     request.current++
     setSnapshot(null)
     setPending(null)
-  }, [scope])
+    setSelected(null)
+    setSelection(freshSelection(''))
+    setRoster({ epoch: capturedEpoch, routes: [], loading: true, failed: false })
+    try {
+      const inventory = await host.profileRoutes()
+      if (stillCurrent()) {
+        const routes = [...new Map(inventory.filter(validRoute).map(item => [routeKey(item), item])).values()]
+        setRoster({ epoch: capturedEpoch, routes, loading: false, failed: false })
+      }
+    } catch {
+      if (stillCurrent()) setRoster({ epoch: capturedEpoch, routes: [], loading: false, failed: true })
+    }
+  }
+
+  useEffect(() => {
+    refreshRoutes()
+  }, [epoch])
+
+  function chooseAgent(key) {
+    request.current++
+    setSnapshot(null)
+    setPending(null)
+    setSelected(key ? { epoch, key } : null)
+    setSelection(freshSelection(key ? JSON.stringify([epoch, key]) : ''))
+  }
 
   function change(next) {
     request.current++
@@ -133,24 +195,30 @@ function UniFiPage({ ctx }) {
   }
 
   async function load(next = active) {
-    if (!profile || gateway !== 'open' || busy) return
+    if (!route || busy || gatewayActivationEpoch() !== epoch) return
     const capturedEpoch = gatewayActivationEpoch()
-    const capturedProfile = profile
+    const capturedRoute = { ...route }
     const id = ++request.current
     setSelection(next)
     setPending({ scope, id })
     setSnapshot(null)
-    const params = new URLSearchParams({ profile: capturedProfile, offset: String(next.offset) })
-    if (next.site) params.set('site_id', next.site)
-    if (next.identifier) params.set('identifier', next.identifier)
-    const stillCurrent = () => alive.current && request.current === id &&
-      gatewayActivationEpoch() === capturedEpoch &&
-      host.state.profile.get() === capturedProfile && host.state.gateway.get() === 'open'
+    const params = { view: next.view, profile: capturedRoute.targetProfile, offset: next.offset }
+    if (next.site) params.site_id = next.site
+    if (next.identifier) params.identifier = next.identifier
+    const stillCurrent = () => alive.current && request.current === id && gatewayActivationEpoch() === capturedEpoch
     try {
-      const result = await ctx.rest('/view/' + next.view + '?' + params.toString(), { timeoutMs: 60000 })
+      // Recheck the exact connection/profile/target tuple, never route by bare profile name.
+      const routes = await host.profileRoutes()
+      if (!stillCurrent()) return
+      const registered = routes.find(item => validRoute(item) && routeKey(item) === routeKey(capturedRoute))
+      if (!registered) {
+        setSnapshot({ scope, epoch: capturedEpoch, result: { success: false, error: { code: 'profile_scope' } } })
+        return
+      }
+      const result = await host.requestProfile(registered, 'plugin.hermes-unifi.desktop.view', params, 60000, { spawnPriority: 'foreground' })
       if (stillCurrent()) setSnapshot({ scope, epoch: capturedEpoch, result })
-    } catch {
-      if (stillCurrent()) setSnapshot({ scope, epoch: capturedEpoch, result: { success: false, error: { message: 'Backend unavailable. Check the selected profile, plugin enablement and gateway connection.' } } })
+    } catch (error) {
+      if (stillCurrent()) setSnapshot({ scope, epoch: capturedEpoch, result: { success: false, error: backendError(error) } })
     } finally {
       if (stillCurrent()) setPending(null)
     }
@@ -160,22 +228,56 @@ function UniFiPage({ ctx }) {
   const error = current?.result && !current.result.success ? current.result.error : null
   const title = TABS.find(([key]) => key === view)?.[1] || view
   const paged = data && Number.isInteger(data.next_offset)
+  const routes = roster.epoch === epoch ? roster.routes : []
   return jsxs('main', {
-    className: 'flex h-full min-h-0 flex-col gap-3 overflow-auto p-4 text-sm',
+    className: 'flex h-full min-h-0 flex-col gap-4 overflow-auto p-4 text-sm',
+    style: { maxWidth: '1440px', width: '100%', margin: '0 auto' },
     children: [
-      jsxs('header', { className: 'flex flex-wrap items-center justify-between gap-2', children: [
-        jsxs('div', { children: [jsx('h1', { className: 'text-xl font-semibold', children: 'UniFi Network' }), jsx('p', { className: 'text-xs opacity-70', children: 'Read-only · Profile: ' + (profile || 'unavailable') + ' · Gateway: ' + gateway })] }),
-        button(busy ? 'Loading…' : 'Refresh', () => load(), busy || gateway !== 'open' || !profile)
+      jsxs('header', { className: 'flex flex-wrap items-center justify-between gap-3', children: [
+        jsxs('div', { children: [
+          jsx('h1', { className: 'text-xl font-semibold', children: 'UniFi Network' }),
+          jsx('p', { className: 'text-xs opacity-70', children: 'Read-only network monitoring · ' + (route ? 'Agent: ' + route.profile : 'Select an agent') })
+        ] }),
+        jsxs('div', { className: 'flex flex-wrap items-center gap-2', children: [
+          jsxs('label', { className: 'flex items-center gap-2', children: [
+            jsx('span', { children: 'Agent' }),
+            jsxs('select', {
+              'aria-label': 'UniFi agent', value: route ? routeKey(route) : '',
+              disabled: roster.loading || routes.length === 0,
+              onChange: event => chooseAgent(event.target.value),
+              style: { ...buttonStyle, color: 'inherit', background: 'var(--ui-bg, var(--background, #20232b))', maxWidth: '320px' },
+              children: [
+                jsx('option', { value: '', children: roster.loading ? 'Loading agents…' : 'Choose an agent' }),
+                ...routes.map(item => jsx('option', {
+                  value: routeKey(item),
+                  children: item.profile + (item.targetProfile !== item.profile ? ' → ' + item.targetProfile : '') +
+                    ' (' + item.mode + (routes.filter(other => other.profile === item.profile).length > 1 ? ' · ' + item.connectionId : '') + ')'
+                }, routeKey(item)))
+              ]
+            })
+          ] }),
+          button('Reload agents', refreshRoutes, roster.loading),
+          button(busy ? 'Loading…' : 'Refresh', () => load(), busy || !route)
+        ] })
       ] }),
-      jsx('nav', { className: 'flex flex-wrap gap-1', children: TABS.map(([key, label]) => jsx('span', { children: button(label, () => change({ view: key, offset: 0, identifier: '' }), busy, view === key) }, key)) }),
-      jsxs('div', { className: 'flex flex-wrap items-center gap-2', children: [
-        jsx('strong', { children: title }),
-        jsx('span', { className: 'text-xs opacity-70', children: active.site ? 'Site: ' + active.site : 'Configured or single site' }),
-        ...(active.site ? [button('Clear site', () => change({ site: '', offset: 0, identifier: '' }), busy)] : []),
-        ...(active.identifier ? [button('Back to inventory', () => change({ view: view === 'client' ? 'clients' : 'devices', identifier: '', offset: 0 }), busy)] : [])
+      ...(roster.failed ? [jsx('p', { role: 'alert', style: cardStyle, children: 'Unable to list Hermes agents. Check your Desktop connection, then reload agents.' })] : []),
+      jsx('nav', { className: 'flex flex-wrap gap-1', children: TABS.map(([key, label]) => jsx('span', { children: button(label, () => change({ view: key, offset: 0, identifier: '' }), busy || !route, view === key) }, key)) }),
+      jsxs('div', { className: 'flex flex-wrap items-center justify-between gap-2', children: [
+        jsxs('div', { className: 'flex flex-wrap items-center gap-2', children: [
+          jsx('strong', { children: title }),
+          jsx('span', { className: 'text-xs opacity-70', children: active.site ? 'Site: ' + active.site : 'Configured or single site' }),
+          ...(active.site ? [button('Clear site', () => change({ site: '', offset: 0, identifier: '' }), busy)] : []),
+          ...(active.identifier ? [button('Back to inventory', () => change({ view: view === 'client' ? 'clients' : 'devices', identifier: '', offset: 0 }), busy)] : [])
+        ] }),
+        jsx('span', { className: 'text-xs opacity-70', children: route ? 'Backend profile: ' + route.targetProfile + ' · Desktop gateway: ' + gateway : 'No agent selected' })
       ] }),
-      ...(error ? [jsx('p', { role: 'alert', style: cardStyle, children: text(error.message) })] : []),
-      ...(!current && !busy ? [jsx('p', { className: 'opacity-70', children: 'Choose a view and refresh to load data for this profile.' })] : []),
+      ...(error ? [jsxs('div', { role: 'alert', style: { ...cardStyle, borderColor: 'var(--ui-text-tertiary, #888)' }, children: [
+        jsx('strong', { children: 'Unable to load ' + title.toLowerCase() }),
+        jsx('p', { className: 'mt-1', children: errorMessage(error) })
+      ] })] : []),
+      ...(!route && !roster.failed ? [jsx('div', { style: cardStyle, children: roster.loading ? 'Discovering available Hermes agents…' : 'Select the agent where UniFi is installed and configured. Opening a chat does not change this panel’s agent.' })] : []),
+      ...(busy ? [jsx('p', { role: 'status', className: 'opacity-70', children: 'Loading ' + title.toLowerCase() + ' from ' + route.profile + '…' })] : []),
+      ...(!current && !busy && route ? [jsx('div', { style: cardStyle, children: 'Press Refresh to load this view from the selected agent.' })] : []),
       ...(data ? [
         jsx('p', { className: 'text-xs opacity-70', children: 'Connection: ' + (data.connection || (view.startsWith('cloud-') ? 'Site Manager' : 'local')) + (data.fallback_reason ? ' · Cloud unavailable; local fallback' : '') }),
         ...(view === 'overview' ? [overview(data)] : view === 'diagnostics' ? [diagnostics(data)] : COLUMNS[view] ? [

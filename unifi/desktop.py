@@ -4,6 +4,8 @@ import json
 from importlib import import_module
 from typing import Any
 
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
 from .models import Record
 from .profile import OPTION_KEYS
 from .tools import make_handler
@@ -70,3 +72,24 @@ def read_view(
         return json.loads(make_handler(VIEWS[view], get_config)(args))
     except Exception:
         return failure("internal_error", "Unable to load the UniFi view.")
+
+
+class ViewRequest(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True)
+
+    view: str = Field(max_length=32)
+    profile: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$")
+    site_id: str | None = Field(default=None, min_length=36, max_length=36)
+    offset: int = Field(default=0, ge=0, le=2_147_483_647)
+    identifier: str | None = Field(default=None, min_length=36, max_length=36)
+
+
+def read_view_rpc(params: dict[str, Any], *, session_id: str | None = None, **kwargs: Any) -> Record:
+    """Hermes routes the call; the requested profile only asserts its backend identity."""
+    try:
+        request = ViewRequest.model_validate(params)
+    except ValidationError:
+        return failure("invalid_arguments", "Invalid UniFi view request.")
+    return read_view(
+        request.view, request.profile, request.site_id, request.offset, request.identifier
+    )

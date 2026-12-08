@@ -22,12 +22,16 @@ PATH = "/proxy/network/integration/v1/sites"
 class Context:
     def __init__(self):
         self.tools = {}
+        self.rpc = {}
 
     def get_config(self, key, default=None):
         return default
 
     def register_tool(self, **kwargs):
         self.tools[kwargs["name"]] = kwargs["handler"]
+
+    def register_rpc(self, name, handler):
+        self.rpc[name] = handler
 
     def register_skill(self, name, path):
         assert path.is_file()
@@ -124,6 +128,16 @@ def main():
                         "/proxy/network/integration/v1/sites"
                     )
                     assert requests[-1][1:] == (HEPHAESTUS_KEY, "GET")
+                    rpc = ctx.rpc["desktop.view"]
+                    before = len(requests)
+                    assert rpc({"view": "sites", "profile": "claudio"})["error"]["code"] == (
+                        "profile_scope"
+                    )
+                    assert len(requests) == before
+                    result = rpc({"view": "sites", "profile": "hephaestus"})
+                    assert result["success"], result
+                    assert requests[-1][1:] == (HEPHAESTUS_KEY, "GET")
+                    assert len(requests) == before + 1
                 finally:
                     constants.reset_hermes_home_override(token)
             finally:
