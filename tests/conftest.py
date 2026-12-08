@@ -17,7 +17,7 @@ MODULE_NAME = "hermes_unifi_test_plugin"
 @pytest.fixture(autouse=True)
 def no_pacing(monkeypatch):
     # Rate pacing is tested independently; do not sleep in HTTP contract tests.
-    monkeypatch.setattr(client, "_pace", lambda _: None)
+    monkeypatch.setattr(client, "_pace", lambda *args: None)
 
 
 @pytest.fixture

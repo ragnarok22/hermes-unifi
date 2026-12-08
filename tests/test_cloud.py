@@ -157,9 +157,7 @@ def test_auto_prefers_cloud_and_never_lists_other_sites(cloud_runtime):
     auto(env)
     with respx.mock(assert_all_called=True) as router:
         router.get(CONNECTOR + "sites").mock(
-            return_value=httpx.Response(
-                200, json=envelope([{"id": SITE}, {"id": OTHER_SITE}])
-            )
+            return_value=httpx.Response(200, json=envelope([{"id": SITE}, {"id": OTHER_SITE}]))
         )
         result = invoke()
         assert result["data"]["connection"] == "cloud"
@@ -187,22 +185,26 @@ def test_no_fallback_for_http_errors(cloud_runtime, status):
         (RuntimeError("unknown"), False),
     ],
 )
-def test_network_vs_tls_failure(cloud_runtime, cause, fallback):
+def test_network_vs_tls_failure(cloud_runtime, cause, fallback, plugin, monkeypatch):
     env, invoke, _ = cloud_runtime
     auto(env)
+    tools = importlib.import_module(plugin.__name__ + ".unifi.tools")
+    client_type = tools.Client
+    requests = []
 
-    def fail(request):
-        raise httpx.ConnectError("connect", request=request) from cause
+    def respond(request):
+        requests.append(request)
+        if request.url.host == "api.ui.com":
+            raise httpx.ConnectError("connect", request=request) from cause
+        return httpx.Response(200, json=envelope([{"id": SITE}]))
 
-    with respx.mock(assert_all_called=True) as router:
-        router.get(CONNECTOR + "sites").mock(side_effect=fail)
-        if fallback:
-            router.get(LOCAL + "sites").mock(
-                return_value=httpx.Response(200, json=envelope([{"id": SITE}]))
-            )
-        result = invoke()
-        assert result["success"] == fallback
-        assert len(router.calls) == (2 if fallback else 1)
+    def make_client(settings):
+        return client_type(settings, httpx.MockTransport(respond))
+
+    monkeypatch.setattr(tools, "Client", make_client)
+    result = invoke()
+    assert result["success"] == fallback, result
+    assert len(requests) == (2 if fallback else 1)
 
 
 def test_auto_rejects_wrong_local_site(cloud_runtime):
