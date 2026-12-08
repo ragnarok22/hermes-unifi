@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { setImmediate } from 'node:timers/promises'
 import vm from 'node:vm'
 
 const source = readFileSync(new URL('../desktop/plugin.js', import.meta.url), 'utf8')
@@ -47,12 +48,13 @@ function harness(preference = '', inventory = [remote, other]) {
   async function settle() {
     for (let i = 0; i < 25; i++) {
       if (dirty) { dirty = false; cursor = 0; tree = api.UniFiPage({ ctx }); const work = effects; effects = []; work.forEach(fn => fn()) }
-      await Promise.resolve(); await Promise.resolve()
+      // Drain the VM and host promise queues before checking for a pending render.
+      await setImmediate()
       if (!dirty) break
     }
     assert.equal(dirty, false, 'hooks did not settle')
   }
-  async function flush() { await settle(); const jobs = timers; timers = []; for (const job of jobs) if (!job.cancelled) void job.fn(); await Promise.resolve(); await Promise.resolve(); await settle() }
+  async function flush() { await settle(); const jobs = timers; timers = []; for (const job of jobs) if (!job.cancelled) void job.fn(); await setImmediate(); await settle() }
   function find(predicate, node = tree) {
     if (!node || typeof node !== 'object') return undefined
     if (Array.isArray(node)) { for (const child of node) { const hit = find(predicate, child); if (hit) return hit } return undefined }
