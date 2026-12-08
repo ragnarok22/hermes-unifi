@@ -46,6 +46,7 @@ declare module '@hermes/plugin-sdk' {
     loading?: boolean
   }
   export const Button: ComponentType<ButtonProps>
+  export const Input: ComponentType<ComponentProps<'input'>>
   export type BadgeProps = ComponentProps<'span'> & {
     variant?: 'default' | 'muted' | 'success' | 'warn' | 'destructive' | 'outline' | 'solid'
     size?: 'default' | 'xs'

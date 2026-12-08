@@ -1,11 +1,11 @@
 export const tabs = [
   ['overview', 'Overview'],
-  ['sites', 'Sites'],
   ['devices', 'Devices'],
   ['clients', 'Clients'],
   ['networks', 'Networks'],
   ['wifi', 'Wi-Fi'],
   ['diagnostics', 'Diagnostics'],
+  ['sites', 'Sites'],
   ['cloud-hosts', 'Cloud consoles'],
   ['cloud-sites', 'Cloud sites'],
 ] as const
@@ -61,6 +61,8 @@ export interface InventoryRow {
   vlanId?: number
   enabled?: boolean
   management?: boolean | string
+  default?: boolean
+  hideName?: boolean
   security?: { type?: string }
   network?: { type?: string; networkId?: string }
   reportedState?: { name?: string; hostname?: string }
@@ -110,6 +112,7 @@ export interface ViewData extends InventoryRow {
   next_offset?: number | null
   complete?: boolean
   device_count?: number
+  devices_sampled?: number
   connected_client_count?: number
   application?: { applicationVersion?: string }
   firmware_updates_in_sample?: number

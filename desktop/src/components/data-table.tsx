@@ -13,7 +13,7 @@ export function DataTable<T>({
 }) {
   if (!rows.length) return <EmptyState title="No records found" />
   const cell: CSSProperties = {
-    padding: '11px 12px',
+    padding: '7px 10px',
     textAlign: 'left',
     borderBottom: `1px solid ${STROKE}`,
     verticalAlign: 'middle',
@@ -25,10 +25,10 @@ export function DataTable<T>({
           width: '100%',
           minWidth: 'max-content',
           borderCollapse: 'collapse',
-          fontSize: '0.84rem',
+          fontSize: '0.78rem',
         }}
       >
-        <thead>
+        <thead style={{ background: 'var(--ui-bg-secondary)' }}>
           <tr>
             {columns.map(([label]) => (
               <th
@@ -56,7 +56,7 @@ export function DataTable<T>({
                   style={{
                     ...cell,
                     maxWidth: column === 0 ? 260 : 220,
-                    minWidth: column === 0 ? 150 : 80,
+                    minWidth: column === 0 ? 120 : 64,
                     overflowWrap: 'anywhere',
                     fontWeight: column === 0 ? 550 : 400,
                   }}
