@@ -96,10 +96,10 @@ def profile_settings(get_config: ConfigReader, *, manager: bool = False) -> Conn
     cloud = CloudSettings.load_cloud(config, environ)
     if manager:
         return Connection(cloud, redactions=redactions)
-    if not cloud.cloud_host_id:
-        raise UniFiError("configuration", "Set UNIFI_CLOUD_HOST_ID from unifi_list_cloud_hosts.")
     if mode == "cloud":
         return Connection(cloud, redactions=redactions)
+    if not cloud.cloud_host_id:
+        raise UniFiError("configuration", "Auto mode requires an explicit UNIFI_CLOUD_HOST_ID.")
 
     local = Settings.load(config, environ=environ)
     if not cloud.site_id or local.site_id != cloud.site_id or not local.verify_ssl:

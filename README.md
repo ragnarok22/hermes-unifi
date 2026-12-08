@@ -23,7 +23,7 @@ Read-only [UniFi Network](https://ui.com/) integration for [Hermes Agent](https:
 2. Open **Integrations** (under **Settings** or **Control Plane**, depending on your version).
 3. Select **Create API Key**, name it `hermes-unifi` and copy the key securely. It is shown only once.
 
-For local mode use the Network Integration API key, not a Site Manager key. For cloud mode generate a separate key in [Site Manager → Settings → API Keys](https://unifi.ui.com/settings/api-keys). See the [official UniFi API guide](https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API).
+For local mode use the Network Integration API key, not a Site Manager key. For cloud mode generate a separate key in [Site Manager → Settings → API Keys](https://unifi.ui.com/settings/api-keys), enable **Site Manager** and **UniFi Applications → Network**, and restrict sites when possible. Protect is not required. See the [official UniFi API guide](https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API).
 
 ### 2. Install and configure
 
@@ -77,14 +77,14 @@ UNIFI_API_KEY=your-local-api-key
 
 # Cloud mode (replace local with cloud):
 # UNIFI_CLOUD_API_KEY=your-site-manager-api-key
-# UNIFI_CLOUD_HOST_ID=your-console-host-id
+# UNIFI_CLOUD_HOST_ID=your-console-host-id  # optional in cloud mode
 ```
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `UNIFI_CONNECTION_MODE` | `local` | `local`, `cloud`, or `auto` |
 | `UNIFI_CLOUD_API_KEY` | Cloud/auto | Site Manager key, separate from the local key |
-| `UNIFI_CLOUD_HOST_ID` | Cloud/auto | Console host ID from `unifi_list_cloud_hosts` (not a Network site UUID) |
+| `UNIFI_CLOUD_HOST_ID` | Optional in cloud; required in auto | Console host ID from `unifi_list_cloud_hosts` (not a Network site UUID) |
 | `UNIFI_HOST` | Local/auto | Local HTTPS origin |
 | `UNIFI_API_KEY` | Local/auto | Local Network Integration API key |
 | `UNIFI_SITE_ID` | Auto | Site UUID, discovered with `unifi_list_sites` |
@@ -101,8 +101,8 @@ Keep TLS verification enabled and use a hostname or IP matching the certificate.
 ### Connection modes
 
 - **local**: unchanged from v0.1.1; direct local Network API.
-- **cloud**: set `UNIFI_CLOUD_API_KEY`, use `unifi_list_cloud_hosts` to discover the console ID, then set `UNIFI_CLOUD_HOST_ID`. All ten Network tools use Cloud Connector; UniFi OS firmware 5.0.3+ and appropriate console access are required.
-- **auto**: configure both separate keys, the matching local console and cloud host ID, and the same explicit Network site UUID in `UNIFI_SITE_ID`. Local TLS must be trusted. Cloud is tried first; only confirmed connectivity errors, cloud read timeout, or HTTP 502/503/504 permit fallback. Both endpoints are checked for the configured UUID; authentication, permissions, generic connection/TLS errors, and invalid data never trigger fallback. Site Manager discovery never falls back.
+- **cloud**: set `UNIFI_CLOUD_API_KEY`. If exactly one unblocked console is returned by a complete Site Manager host listing, it is selected automatically for that call. Otherwise use `unifi_list_cloud_hosts` and explicitly set `UNIFI_CLOUD_HOST_ID`. An explicit ID always takes precedence. All ten Network tools use Cloud Connector; UniFi OS firmware 5.0.3+ and appropriate console access are required.
+- **auto**: configure both separate keys, the matching local console and cloud host ID, and the same explicit Network site UUID in `UNIFI_SITE_ID`. Local TLS must be trusted. Cloud is tried first; only confirmed connectivity errors, cloud read timeout, or HTTP 502/503/504 permit fallback. Both endpoints are checked for the configured UUID; authentication, permissions, generic connection/TLS errors, and invalid data never trigger fallback. Site Manager discovery never falls back. Auto mode requires an explicit cloud host ID so fallback can work without Internet access.
 
 Cloud TLS verification cannot be disabled. Never reuse the same key for local and cloud access; matching configured keys are rejected. The Site Manager and Network site identifiers are not interchangeable. Cloud discovery works before a host ID is configured; the cloud account must have appropriate access. Discovery is bounded to 200 records; incomplete results are marked.
 

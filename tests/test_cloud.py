@@ -127,7 +127,6 @@ def test_site_manager_discovery_and_projection(cloud_runtime):
         assert sites["data"][0]["siteId"] == "manager-id"
         assert route.calls[1].request.url.params["nextToken"] == "next-page"
         assert all(call.request.headers["X-API-Key"] == CLOUD_KEY for call in router.calls)
-    assert invoke()["error"]["code"] == "configuration"
 
 
 @pytest.mark.parametrize("status", [502, 503, 504])
@@ -295,6 +294,108 @@ def test_same_key_cannot_cross_transport(cloud_runtime, mode):
     auto(env)
     env["UNIFI_CONNECTION_MODE"] = mode
     env["UNIFI_API_KEY"] = CLOUD_KEY
+    with respx.mock(assert_all_called=False) as router:
+        assert invoke()["error"]["code"] == "configuration"
+        assert not router.calls
+
+
+def test_discover_single_cloud_console(cloud_runtime):
+    env, invoke, _ = cloud_runtime
+    env.pop("UNIFI_CLOUD_HOST_ID")
+    env.pop("UNIFI_SITE_ID")
+    with respx.mock(assert_all_called=True) as router:
+        router.get(CLOUD + "hosts").mock(
+            side_effect=[
+                httpx.Response(
+                    200,
+                    json={
+                        "data": [
+                            {"id": "blocked", "type": "console", "isBlocked": True},
+                            {"id": "other", "type": "network", "isBlocked": False},
+                        ],
+                        "nextToken": "page-two",
+                    },
+                ),
+                httpx.Response(
+                    200,
+                    json={"data": [{"id": HOST_ID, "type": "console", "isBlocked": False}]},
+                ),
+            ]
+        )
+        router.get(CONNECTOR + "sites").mock(
+            return_value=httpx.Response(200, json=envelope([{"id": SITE}]))
+        )
+        result = invoke()
+        assert result["success"], result
+        assert result["data"]["connection"] == "cloud"
+        assert len(router.calls) == 3
+        assert all(call.request.headers["X-API-Key"] == CLOUD_KEY for call in router.calls)
+    assert "UNIFI_CLOUD_HOST_ID" not in env
+
+
+@pytest.mark.parametrize(
+    "rows, code",
+    [
+        ([], "configuration"),
+        ([{"id": HOST_ID, "type": "console", "isBlocked": True}], "configuration"),
+        (
+            [
+                {"id": HOST_ID, "type": "console", "isBlocked": False},
+                {"id": "second", "type": "console", "isBlocked": False},
+            ],
+            "configuration",
+        ),
+        ([None], "invalid_response"),
+        ([{"id": "../hosts", "type": "console", "isBlocked": False}], "invalid_response"),
+        ([{"type": "console", "isBlocked": False}], "invalid_response"),
+        ([{"id": HOST_ID, "isBlocked": False}], "invalid_response"),
+        ([{"id": HOST_ID, "type": "console", "isBlocked": "false"}], "invalid_response"),
+    ],
+)
+def test_discovery_refuses_ambiguous_or_invalid_hosts(cloud_runtime, rows, code):
+    env, invoke, _ = cloud_runtime
+    env["UNIFI_CLOUD_HOST_ID"] = ""
+    with respx.mock(assert_all_called=True) as router:
+        router.get(CLOUD + "hosts").mock(return_value=httpx.Response(200, json={"data": rows}))
+        assert invoke()["error"]["code"] == code
+        assert len(router.calls) == 1
+
+
+def test_discovery_refuses_incomplete_inventory(cloud_runtime):
+    env, invoke, _ = cloud_runtime
+    env.pop("UNIFI_CLOUD_HOST_ID")
+    pages = [
+        httpx.Response(
+            200,
+            json={
+                "data": [{"id": HOST_ID, "type": "console", "isBlocked": False}],
+                "nextToken": str(i),
+            },
+        )
+        for i in range(8)
+    ]
+    with respx.mock(assert_all_called=True) as router:
+        router.get(CLOUD + "hosts").mock(side_effect=pages)
+        assert invoke()["error"]["code"] == "configuration"
+        assert len(router.calls) == 8
+
+
+def test_discovery_failure_does_not_send_local_credentials(cloud_runtime):
+    env, invoke, _ = cloud_runtime
+    auto(env)
+    env["UNIFI_CONNECTION_MODE"] = "cloud"
+    env.pop("UNIFI_CLOUD_HOST_ID")
+    with respx.mock(assert_all_called=True) as router:
+        router.get(CLOUD + "hosts").mock(return_value=httpx.Response(503))
+        assert invoke()["error"]["code"] == "cloud_unavailable"
+        assert len(router.calls) == 1
+        assert router.calls[0].request.headers["X-API-Key"] == CLOUD_KEY
+
+
+def test_auto_mode_requires_explicit_host_for_offline_fallback(cloud_runtime):
+    env, invoke, _ = cloud_runtime
+    auto(env)
+    env.pop("UNIFI_CLOUD_HOST_ID")
     with respx.mock(assert_all_called=False) as router:
         assert invoke()["error"]["code"] == "configuration"
         assert not router.calls

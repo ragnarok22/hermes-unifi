@@ -2,6 +2,8 @@
 
 ## [0.2.0] — Unreleased
 
+- Automatically discover a single accessible cloud console when no host ID is configured; keep explicit host selection for multiple consoles and offline fallback.
+
 - Add Cloud Connector transport for the existing ten Network tools and Site Manager host/site discovery.
 - Add local, cloud and auto modes with distinct profile-owned credentials, mandatory cloud TLS and restricted local fallback.
 - Keep existing local variable names and default behavior. Cloud and auto live-console validation remains pending.

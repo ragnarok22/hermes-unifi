@@ -40,7 +40,7 @@ MANAGER_TOOLS = {
 }
 
 
-def manager_list(client: Client, route: str) -> Record:
+def manager_list(client: Client, route: str, *, strict: bool = False) -> Record:
     """Bounded Site Manager token pagination; never return raw host payloads."""
     rows: list[Record] = []
     cursor = None
@@ -54,6 +54,8 @@ def manager_list(client: Client, route: str) -> Record:
             raise UniFiError("invalid_response", "Invalid Site Manager page.")
         for item in data:
             if not isinstance(item, dict):
+                if strict:
+                    raise UniFiError("invalid_response", "Invalid Site Manager host record.")
                 continue
             if route == "hosts":
                 row = select(item, "id type isBlocked lastConnectionStateChange")
@@ -63,12 +65,37 @@ def manager_list(client: Client, route: str) -> Record:
                 row["meta"] = select(item.get("meta"), "name desc timezone")
             rows.append(row)
         next_token = page.get("nextToken")
-        if not next_token:
+        if next_token is None or next_token == "":
             return {"data": rows, "count": len(rows), "complete": True}
         if not isinstance(next_token, str) or len(next_token) > 4096 or next_token == cursor:
             raise UniFiError("invalid_response", "Invalid Site Manager pagination token.")
         cursor = next_token
     return {"data": rows, "count": len(rows), "complete": False}
+
+
+def discover_cloud_host(client: Client, settings: CloudSettings) -> CloudSettings:
+    """Resolve only an unambiguous, eligible console within this tool call."""
+    inventory = manager_list(client, "hosts", strict=True)
+    if not inventory["complete"]:
+        raise UniFiError("configuration", "Host discovery incomplete; set UNIFI_CLOUD_HOST_ID.")
+    candidates: set[str] = set()
+    for row in inventory["data"]:
+        try:
+            host_id = CloudSettings.validate_cloud_id(row.get("id"))
+        except ValueError:
+            raise UniFiError("invalid_response", "Invalid Site Manager host ID.") from None
+        if not host_id or not isinstance(row.get("type"), str):
+            raise UniFiError("invalid_response", "Invalid Site Manager host record.")
+        if type(row.get("isBlocked")) is not bool:
+            raise UniFiError("invalid_response", "Missing or invalid Site Manager blocked state.")
+        if row["type"] == "console" and not row["isBlocked"]:
+            candidates.add(host_id)
+    if len(candidates) != 1:
+        raise UniFiError(
+            "configuration",
+            "No unique accessible console; use unifi_list_cloud_hosts and set UNIFI_CLOUD_HOST_ID.",
+        )
+    return settings.model_copy(update={"cloud_host_id": candidates.pop()})
 
 
 def _run_network(name: str, args: Arguments, client: Client, *, restrict_site: bool) -> Record:
@@ -100,6 +127,8 @@ def run_connection(name: str, args: Arguments, connection: Connection) -> Record
     with Client(connection.primary) as client:
         if name in MANAGER_TOOLS:
             return manager_list(client, MANAGER_TOOLS[name])
+        if isinstance(client.settings, CloudSettings) and not client.settings.cloud_host_id:
+            client.settings = discover_cloud_host(client, client.settings)
         try:
             result = _run_network(name, args, client, restrict_site=connection.fallback is not None)
             if isinstance(connection.primary, CloudSettings):
