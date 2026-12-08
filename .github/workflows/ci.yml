@@ -62,7 +62,7 @@ jobs:
         run: |
           version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
           sha=$(git rev-parse HEAD)
-          uv run --project hermes-upstream --locked --no-dev python "$GITHUB_WORKSPACE/.github/scripts/release_metadata.py" --tag "v$version" --sha "$sha" --output "$RUNNER_TEMP/release-metadata"
+          uv run --project "$GITHUB_WORKSPACE" --locked --python 3.14 python "$GITHUB_WORKSPACE/.github/scripts/release_metadata.py" --tag "v$version" --sha "$sha" --output "$RUNNER_TEMP/release-metadata"
           uv run --project hermes-upstream --locked --no-dev python - "$RUNNER_TEMP/release-metadata" "$version" "$sha" <<'PY'
           import sys
           from pathlib import Path
@@ -76,7 +76,7 @@ jobs:
           assert f"--ref {sha}" in notes
           assert f"--force --ref {sha}" in notes
           PY
-          if uv run --project hermes-upstream --locked --no-dev python "$GITHUB_WORKSPACE/.github/scripts/release_metadata.py" --tag v999.999.999 --sha "$sha" --output "$RUNNER_TEMP/invalid-release"; then
+          if uv run --project "$GITHUB_WORKSPACE" --locked --python 3.14 python "$GITHUB_WORKSPACE/.github/scripts/release_metadata.py" --tag v999.999.999 --sha "$sha" --output "$RUNNER_TEMP/invalid-release"; then
             echo "Mismatched version unexpectedly accepted" >&2
             exit 1
           fi

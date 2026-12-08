@@ -40,9 +40,7 @@ def main() -> None:
         "artifacts": {"git": args.sha},
         "notes_url": release_url,
     }
-    (args.output / "latest.yml").write_text(
-        yaml.safe_dump(feed, sort_keys=False), encoding="utf-8"
-    )
+    (args.output / "latest.yml").write_text(yaml.safe_dump(feed, sort_keys=False), encoding="utf-8")
     notes = f"""## Installation
 
 ```sh

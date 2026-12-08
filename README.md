@@ -27,10 +27,10 @@ Use the local Network Integration API, not the cloud Site Manager API at `api.ui
 
 ### 2. Install and configure
 
-Open [the latest stable release](https://github.com/ragnarok22/hermes-unifi/releases/latest) and copy its pinned installation command. Replace `my-profile` with your Hermes profile name and `<release-sha>` with the release's full commit SHA:
+Open [the latest stable release](https://github.com/ragnarok22/hermes-unifi/releases/latest) and copy its pinned installation command. Replace `my-profile` with your Hermes profile name and `RELEASE_SHA` with the release's full commit SHA (for v0.1.0, `b83e9d567bcfc17169168819ed43e5279743caac`):
 
 ```sh
-hermes -p my-profile plugins install ragnarok22/hermes-unifi --ref <release-sha>
+hermes -p my-profile plugins install ragnarok22/hermes-unifi --ref RELEASE_SHA
 hermes -p my-profile plugins config hermes-unifi
 hermes -p my-profile plugins enable hermes-unifi
 ```
@@ -50,7 +50,7 @@ For the default profile, omit `-p my-profile`.
 **Pinned installations (recommended):** Hermes keeps a plugin installed with `--ref` on that exact commit. To upgrade or roll back, select a published release and reinstall with its full SHA:
 
 ```sh
-hermes -p my-profile plugins install ragnarok22/hermes-unifi --force --ref <release-sha>
+hermes -p my-profile plugins install ragnarok22/hermes-unifi --force --ref RELEASE_SHA
 ```
 
 **Tracked installations (opt-in):** Starting with plugin v0.1.1, Hermes 0.23.6 can use the HTTPS [stable update feed](https://github.com/ragnarok22/hermes-unifi/releases/latest/download/latest.yml). An unpinned Git install initially clones the default branch, which may contain unreleased code. Subsequent feed-based updates select the published commit; this does not guarantee a stable initial install.
