@@ -391,9 +391,13 @@ test('narrow pane automatically collapses navigation and keeps actions accessibl
   let notify: ResizeObserverCallback | undefined
   let disconnected = false
   class MockResizeObserver {
-    constructor(callback: ResizeObserverCallback) { notify = callback }
+    constructor(callback: ResizeObserverCallback) {
+      notify = callback
+    }
     observe() {}
-    disconnect() { disconnected = true }
+    disconnect() {
+      disconnected = true
+    }
   }
   vi.stubGlobal('ResizeObserver', MockResizeObserver)
   try {

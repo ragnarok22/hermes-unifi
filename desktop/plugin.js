@@ -1388,7 +1388,7 @@ function Overview({
             icon: "warning",
             tone: "warn",
             title: `${notOnline} not online${scopeLabel}`,
-            button: "Show offline devices",
+            button: "Show non-online devices",
             onClick: () => onDevices("not-online")
           }
         ),
