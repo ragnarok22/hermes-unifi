@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import type { PluginContext } from '@hermes/plugin-sdk'
 import { host, gatewayActivationEpoch } from './sdk-mock'
@@ -51,14 +51,21 @@ function harness(preference = '') {
       for (const timer of timers.splice(0)) if (!timer.canceled) timer.run()
     })
   }
-  const choose = (route: ProfileRoute) =>
-    fireEvent.change(screen.getByRole('combobox', { name: 'UniFi agent' }), {
-      target: { value: routeKey(route) },
-    })
+  const choose = (route: ProfileRoute) => {
+    const trigger = screen.getByRole('button', { name: 'UniFi agent' })
+    if (trigger.getAttribute('aria-expanded') !== 'true') fireEvent.click(trigger)
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: `${route.profile} · ${route.connectionId}` }),
+    )
+  }
   const click = (name: string) =>
     fireEvent.click(screen.queryByRole('tab', { name }) || screen.getByRole('button', { name }))
   const ready = async () => {
-    await screen.findByRole('option', { name: 'hephaestus (remote)' })
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('button', { name: 'UniFi agent' }) as HTMLButtonElement).disabled,
+      ).toBe(false),
+    )
   }
   return { flush, choose, click, ready, stored: () => stored }
 }
@@ -66,6 +73,7 @@ function harness(preference = '') {
 beforeEach(() => {
   gatewayActivationEpoch.mockReturnValue(1)
   host.profileRoutes.mockReset().mockResolvedValue([remote, other])
+  host.agents.mockReset().mockResolvedValue({ agents: [], sources: [] })
   host.requestProfile.mockReset().mockResolvedValue(overview)
 })
 afterEach(cleanup)
@@ -202,4 +210,100 @@ test('native UI states and selected tabs follow the loading lifecycle', async ()
   expect(screen.getByRole('alert')).toBeTruthy()
   expect(document.querySelector('[data-slot="error-state"]')).not.toBeNull()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+})
+
+test('overview status bar distinguishes the unsampled remainder', async () => {
+  host.requestProfile.mockResolvedValue({
+    success: true,
+    data: {
+      device_count: 10,
+      devices_sampled: 4,
+      device_states_in_sample: { ONLINE: 3, OFFLINE: 1 },
+      device_states_complete: false,
+    },
+  })
+  const h = harness(routeKey(remote))
+  await h.ready()
+  await h.flush()
+  expect(screen.getByText('Sample: 4 of 10')).toBeTruthy()
+  expect(screen.getByRole('img', { name: /6 Not sampled/ })).toBeTruthy()
+})
+
+test('device search and filters are page-local; details keep the loaded inventory', async () => {
+  host.requestProfile.mockResolvedValue({
+    success: true,
+    data: {
+      count: 2,
+      total_count: 50,
+      data: [
+        { id: 'device-one', name: 'Gateway', state: 'ONLINE' },
+        { id: 'device-two', name: 'Switch', state: 'OFFLINE' },
+      ],
+    },
+  })
+  const h = harness(routeKey(remote))
+  await h.ready()
+  h.click('Devices')
+  await h.flush()
+  const before = host.requestProfile.mock.calls.length
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search this page' }), {
+    target: { value: 'switch' },
+  })
+  expect(screen.queryByText('Gateway')).toBeNull()
+  expect(screen.getByText('Switch')).toBeTruthy()
+  expect(host.requestProfile).toHaveBeenCalledTimes(before)
+  host.requestProfile.mockResolvedValue({
+    success: true,
+    data: { name: 'Switch', state: 'OFFLINE' },
+  })
+  h.click('Details')
+  await h.flush()
+  expect(host.requestProfile.mock.lastCall?.[2]).toMatchObject({
+    view: 'device',
+    identifier: 'device-two',
+  })
+  expect(screen.getByText('Inventory · last loaded page')).toBeTruthy()
+  expect(screen.getByText('Device information')).toBeTruthy()
+  h.choose(other)
+  await h.flush()
+  expect(screen.queryByText('Inventory · last loaded page')).toBeNull()
+})
+
+test('grouped picker uses only exact registered routes and real roster metadata', async () => {
+  const local: ProfileRoute = { ...other, connectionId: 'mac', mode: 'local' }
+  host.profileRoutes.mockResolvedValue([remote, other, local])
+  host.agents.mockResolvedValue({
+    sources: [
+      { connectionId: 'mini-pc', label: 'Hermes lab', reachable: true },
+      { connectionId: 'mac', label: 'This Mac', reachable: false },
+    ],
+    agents: [
+      {
+        connectionId: 'mini-pc',
+        profile: 'hephaestus',
+        profileMetadata: { display_name: 'Hephaestus', description: 'Infrastructure' },
+      },
+      { connectionId: 'mac', profile: 'default', profileMetadata: { display_name: 'Claudio' } },
+      {
+        connectionId: 'mini-pc',
+        profile: 'unregistered',
+        profileMetadata: { display_name: 'Ghost' },
+      },
+    ],
+  })
+  const h = harness()
+  await h.ready()
+  fireEvent.click(screen.getByRole('button', { name: 'UniFi agent' }))
+  const group = await screen.findByRole('group', { name: 'Hermes lab' })
+  expect(within(group).getByText('Infrastructure')).toBeTruthy()
+  expect(screen.queryByText('Ghost')).toBeNull()
+  const machine = screen.getByRole('group', { name: 'This Mac' })
+  fireEvent.click(within(machine).getByRole('menuitem', { name: 'Claudio · This Mac' }))
+  await h.flush()
+  expect(host.requestProfile.mock.lastCall?.[0]).toEqual(local)
+  expect(h.stored()).toBe(routeKey(local))
+  fireEvent.click(screen.getByRole('button', { name: 'UniFi agent' }))
+  expect(
+    within(screen.getByRole('menuitem', { name: 'Claudio · This Mac' })).getByLabelText('Selected'),
+  ).toBeTruthy()
 })

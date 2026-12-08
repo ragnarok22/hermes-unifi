@@ -8,6 +8,7 @@
 - Automatically load views on panel open, agent/site selection, navigation and pagination, remembering only the chosen agent route. Retain manual refresh and reject stale responses after agent/gateway switches.
 - Present readable overview metrics, device and client details, radio statistics, inventory and diagnostics; keep raw JSON in optional technical details.
 - Refactor Desktop into typed React views, reusable components, hooks and a scoped RPC client.
+- Simplify the Desktop layout with compact controls, grouped metrics, sampled device status, page-local inventory search, responsive detail panels and concise diagnostic findings.
 - Adopt Hermes' native UI kit for buttons, badges, agent selection, tabs, scrolling, loading, empty and error states; use host theme utilities without a separate CSS runtime. Ship a reproducible single-file ESM bundle, with TypeScript, Biome and React component tests in CI.
 - Add Desktop contract checks; live Desktop acceptance remains pending. No changes to the existing agent tool names or connection modes.
 

@@ -1,7 +1,7 @@
 import { DataTable } from '../components/data-table'
 import { FieldGrid } from '../components/field-grid'
 import { Metrics } from '../components/metric-card'
-import { Badge, Section } from '../components/primitives'
+import { Section } from '../components/primitives'
 import type { ViewData } from '../types'
 import { EMPTY, date, display, human, isNumber, number, speed } from '../utils/formatters'
 
@@ -26,20 +26,46 @@ export function DeviceDetail({ data }: { data: ViewData }) {
             ['IP address', data.ipAddress],
             ['MAC address', data.macAddress],
             ['Features', data.features?.map(human).join(', ')],
+            ['Uplink', data.uplink?.deviceId],
           ]}
         />
       </Section>
       <Section title="Ports">
-        <DataTable
-          rows={data.ports || []}
-          columns={[
-            ['Port', (row) => display(row.idx)],
-            ['Connector', (row) => display(row.connector)],
-            ['Status', (row) => <Badge highlighted={row.state === 'UP'}>{human(row.state)}</Badge>],
-            ['Link speed', (row) => speed(row.speedMbps)],
-            ['Maximum', (row) => speed(row.maxSpeedMbps)],
-          ]}
-        />
+        {data.ports?.length ? (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(75px, 1fr))',
+              gap: 6,
+            }}
+          >
+            {data.ports.map((port, index) => {
+              const up = port.state === 'UP'
+              const measured = isNumber(port.speedMbps) && isNumber(port.maxSpeedMbps)
+              const below = up && measured && (port.speedMbps ?? 0) < (port.maxSpeedMbps ?? 0)
+              return (
+                <div
+                  key={index}
+                  title={`${human(port.state)} · ${speed(port.speedMbps)} / ${speed(port.maxSpeedMbps)}`}
+                  className="flex flex-col items-center gap-1 rounded-md border border-(--ui-stroke-secondary) p-2 text-xs"
+                  style={{
+                    background:
+                      up && measured
+                        ? below
+                          ? 'color-mix(in srgb, var(--color-amber-500, #f59e0b) 12%, transparent)'
+                          : 'color-mix(in srgb, var(--color-emerald-500, #10b981) 12%, transparent)'
+                        : undefined,
+                  }}
+                >
+                  <strong>{display(port.idx)}</strong>
+                  <span>{up ? speed(port.speedMbps) : human(port.state)}</span>
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <span className="text-xs text-muted-foreground">No ports reported</span>
+        )}
       </Section>
       <Section title="Radios">
         <DataTable

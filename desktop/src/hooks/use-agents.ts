@@ -1,4 +1,4 @@
-import { gatewayActivationEpoch, type PluginContext } from '@hermes/plugin-sdk'
+import { gatewayActivationEpoch, host, type PluginContext } from '@hermes/plugin-sdk'
 import { useEffect, useRef, useState } from 'react'
 import { findRoute, listRoutes } from '../api/unifi'
 import type { Roster } from '../types'
@@ -54,7 +54,17 @@ export function useAgents(ctx: PluginContext, invalidate: () => void) {
     setRoster({ epoch: capturedEpoch, routes: [], loading: true, failed: false })
     try {
       const routes = await listRoutes()
-      if (stillCurrent()) setRoster({ epoch: capturedEpoch, routes, loading: false, failed: false })
+      if (!stillCurrent()) return
+      // Metadata is presentation-only. It must never supply or replace RPC routes.
+      setRoster({ epoch: capturedEpoch, routes, loading: false, failed: false })
+      if (typeof host.agents === 'function') {
+        try {
+          const metadata = await host.agents()
+          if (stillCurrent()) setRoster((current) => ({ ...current, metadata }))
+        } catch {
+          /* Route selection still works when metadata is unavailable. */
+        }
+      }
     } catch {
       if (stillCurrent())
         setRoster({ epoch: capturedEpoch, routes: [], loading: false, failed: true })
