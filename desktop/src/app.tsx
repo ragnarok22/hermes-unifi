@@ -58,7 +58,7 @@ function ViewContent({
           <p style={MUTED_STYLE}>
             {'Records: ' +
               display(data.count) +
-              (data.total_count == null ? '' : ' / ' + display(data.total_count)) +
+              (data.total_count == null ? '' : ` / ${display(data.total_count)}`) +
               (data.complete === false ? ' · Inventory incomplete' : '')}
           </p>
         </>
@@ -145,7 +145,7 @@ function Dashboard({
               route.targetProfile +
               ' · Gateway: ' +
               gateway +
-              (current?.loadedAt ? ' · Updated ' + date(current.loadedAt) : '')
+              (current?.loadedAt ? ` · Updated ${date(current.loadedAt)}` : '')
             : 'Choose the agent configured for UniFi.'}
         </div>
       </header>
@@ -157,7 +157,7 @@ function Dashboard({
       <nav
         aria-label="UniFi sections"
         className="flex flex-wrap gap-1"
-        style={{ paddingBottom: 10, borderBottom: '1px solid ' + STROKE }}
+        style={{ paddingBottom: 10, borderBottom: `1px solid ${STROKE}` }}
       >
         {tabs.map(([id, label]) => (
           <Button
@@ -172,9 +172,9 @@ function Dashboard({
       </nav>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Heading
-          title={detail && active.detailName ? title + ' · ' + active.detailName : title}
+          title={detail && active.detailName ? `${title} · ${active.detailName}` : title}
           caption={
-            active.site ? 'Site: ' + (active.siteName || active.site) : 'Configured or single site'
+            active.site ? `Site: ${active.siteName || active.site}` : 'Configured or single site'
           }
         />
         <div className="flex flex-wrap gap-1">
@@ -205,7 +205,7 @@ function Dashboard({
       </div>
       {error && (
         <div role="alert" style={PANEL} className="flex flex-col gap-2">
-          <strong>{'Unable to load ' + title.toLowerCase()}</strong>
+          <strong>{`Unable to load ${title.toLowerCase()}`}</strong>
           <p>{errorMessage(error)}</p>
           <div>
             <Button onClick={refresh}>Try again</Button>
@@ -223,8 +223,8 @@ function Dashboard({
       )}
       {busy && route && (
         <output style={PANEL} className="flex flex-col gap-2">
-          <strong>{'Loading ' + title.toLowerCase() + '…'}</strong>
-          <span style={MUTED_STYLE}>{'Requesting data from ' + route.profile}</span>
+          <strong>{`Loading ${title.toLowerCase()}…`}</strong>
+          <span style={MUTED_STYLE}>{`Requesting data from ${route.profile}`}</span>
         </output>
       )}
       {data && (

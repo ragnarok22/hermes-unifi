@@ -20,7 +20,7 @@ export function Overview({ data }: { data: ViewData }) {
         <div className="flex flex-wrap gap-2">
           {states.map(([state, count]) => (
             <Badge key={state} highlighted={state === 'ONLINE'}>
-              {human(state) + ' · ' + number(count)}
+              {`${human(state)} · ${number(count)}`}
             </Badge>
           ))}
           {!states.length && <span>No device status reported.</span>}

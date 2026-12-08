@@ -21,7 +21,7 @@ export function MetricCard({ metric: [label, value, note, gauge] }: { metric: Me
           aria-valuemax={100}
         >
           <div
-            style={{ height: '100%', width: gauge + '%', background: ACCENT, borderRadius: 8 }}
+            style={{ height: '100%', width: `${gauge}%`, background: ACCENT, borderRadius: 8 }}
           />
         </div>
       )}

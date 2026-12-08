@@ -18,19 +18,12 @@ jobs:
         working-directory: desktop
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Bootstrap Desktop build inputs (branch-only)
-        run: |
-          npm ci
-          npm exec biome lint -- --write --unsafe src tests
-          npm run format
-          npm run build
-          python - <<'PY'
-          from pathlib import Path
-          for path in [Path('package-lock.json'), Path('plugin.js'), *sorted(Path('src').rglob('*.ts')), *sorted(Path('src').rglob('*.tsx')), *sorted(Path('tests').rglob('*.ts')), *sorted(Path('tests').rglob('*.tsx'))]:
-              print('DESKTOP_FILE_BEGIN ' + str(path))
-              print(path.read_text(), end='')
-              print('DESKTOP_FILE_END ' + str(path))
-          PY
+      - name: Install locked Desktop dependencies
+        run: npm ci
+      - name: Verify reproducible Desktop bundle
+        run: npm run check:bundle
+      - name: Format check
+        run: npm run format:check
       - name: Type check
         run: npm run typecheck
       - name: Lint
@@ -39,6 +32,9 @@ jobs:
       - name: React tests
         if: always() && !cancelled()
         run: npm test
+      - name: Audit Desktop development dependencies
+        if: always() && !cancelled()
+        run: npm audit --audit-level=high --json
 
   checks:
     runs-on: ubuntu-latest

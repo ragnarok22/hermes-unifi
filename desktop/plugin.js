@@ -82,7 +82,7 @@ var STROKE = "var(--ui-stroke-secondary)";
 var MUTED = "var(--ui-text-secondary)";
 var ACCENT = "var(--ui-accent)";
 var PANEL = {
-  border: "1px solid " + STROKE,
+  border: `1px solid ${STROKE}`,
   borderRadius: 10,
   padding: 14,
   minWidth: 0
@@ -112,7 +112,7 @@ function AgentSelector({
         disabled: loading || routes.length === 0,
         onChange: (event) => choose(event.target.value),
         style: {
-          border: "1px solid " + STROKE,
+          border: `1px solid ${STROKE}`,
           borderRadius: 7,
           padding: "8px 10px",
           color: "inherit",
@@ -121,7 +121,7 @@ function AgentSelector({
         },
         children: [
           /* @__PURE__ */ jsx("option", { value: "", children: loading ? "Loading agents\u2026" : "Choose an agent" }),
-          routes.map((item) => /* @__PURE__ */ jsx("option", { value: routeKey(item), children: item.profile + (item.targetProfile !== item.profile ? " \u2192 " + item.targetProfile : "") + " (" + item.mode + (routes.filter((other) => other.profile === item.profile).length > 1 ? " \xB7 " + item.connectionId : "") + ")" }, routeKey(item)))
+          routes.map((item) => /* @__PURE__ */ jsx("option", { value: routeKey(item), children: item.profile + (item.targetProfile !== item.profile ? ` \u2192 ${item.targetProfile}` : "") + " (" + item.mode + (routes.filter((other) => other.profile === item.profile).length > 1 ? ` \xB7 ${item.connectionId}` : "") + ")" }, routeKey(item)))
         ]
       }
     )
@@ -143,7 +143,7 @@ function Button({
       onClick,
       disabled,
       style: {
-        border: "1px solid " + (selected ? ACCENT : STROKE),
+        border: `1px solid ${selected ? ACCENT : STROKE}`,
         borderRadius: 7,
         padding: "7px 12px",
         cursor: disabled ? "default" : "pointer",
@@ -165,7 +165,7 @@ function Badge({
     "span",
     {
       style: {
-        border: "1px solid " + (highlighted ? ACCENT : STROKE),
+        border: `1px solid ${highlighted ? ACCENT : STROKE}`,
         color: highlighted ? ACCENT : MUTED,
         borderRadius: 20,
         padding: "3px 9px",
@@ -369,14 +369,14 @@ var isNumber = (value) => typeof value === "number" && Number.isFinite(value);
 var human = (value) => typeof value === "string" ? value.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : EMPTY;
 var display = (value) => value == null || value === "" ? EMPTY : typeof value === "boolean" ? value ? "Yes" : "No" : String(value);
 var number = (value) => isNumber(value) ? new Intl.NumberFormat(void 0, { maximumFractionDigits: 2 }).format(value) : EMPTY;
-var percent = (value) => isNumber(value) ? number(value) + "%" : EMPTY;
+var percent = (value) => isNumber(value) ? `${number(value)}%` : EMPTY;
 var date = (value) => typeof value === "string" && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : EMPTY;
 function duration(seconds) {
   if (!isNumber(seconds) || seconds < 0) return EMPTY;
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor(seconds % 86400 / 3600);
   const minutes = Math.floor(seconds % 3600 / 60);
-  return [days ? days + "d" : "", hours ? hours + "h" : "", minutes ? minutes + "m" : ""].filter(Boolean).join(" ") || (seconds < 60 ? Math.floor(seconds) + "s" : "0m");
+  return [days ? `${days}d` : "", hours ? `${hours}h` : "", minutes ? `${minutes}m` : ""].filter(Boolean).join(" ") || (seconds < 60 ? `${Math.floor(seconds)}s` : "0m");
 }
 function rate(value) {
   if (!isNumber(value) || value < 0) return EMPTY;
@@ -387,7 +387,7 @@ function rate(value) {
     bps /= 1e3;
     i++;
   }
-  return number(bps) + " " + units[i];
+  return `${number(bps)} ${units[i]}`;
 }
 var speed = (mbps) => isNumber(mbps) && mbps >= 0 ? rate(mbps * 1e6) : EMPTY;
 function securityLabel(value) {
@@ -446,10 +446,10 @@ function DataTable({
   const cell = {
     padding: "11px 12px",
     textAlign: "left",
-    borderBottom: "1px solid " + STROKE,
+    borderBottom: `1px solid ${STROKE}`,
     verticalAlign: "middle"
   };
-  return /* @__PURE__ */ jsx5("div", { style: { border: "1px solid " + STROKE, borderRadius: 10, overflowX: "auto" }, children: /* @__PURE__ */ jsxs4(
+  return /* @__PURE__ */ jsx5("div", { style: { border: `1px solid ${STROKE}`, borderRadius: 10, overflowX: "auto" }, children: /* @__PURE__ */ jsxs4(
     "table",
     {
       style: {
@@ -517,7 +517,7 @@ function MetricCard({ metric: [label, value, note, gauge] }) {
         children: /* @__PURE__ */ jsx6(
           "div",
           {
-            style: { height: "100%", width: gauge + "%", background: ACCENT, borderRadius: 8 }
+            style: { height: "100%", width: `${gauge}%`, background: ACCENT, borderRadius: 8 }
           }
         )
       }
@@ -578,12 +578,12 @@ function DeviceDetail({ data }) {
         columns: [
           [
             "Band",
-            (row) => isNumber(row.frequencyGHz) ? number(row.frequencyGHz) + " GHz" : EMPTY
+            (row) => isNumber(row.frequencyGHz) ? `${number(row.frequencyGHz)} GHz` : EMPTY
           ],
           ["Channel", (row) => display(row.channel)],
           [
             "Width",
-            (row) => isNumber(row.channelWidthMHz) ? number(row.channelWidthMHz) + " MHz" : EMPTY
+            (row) => isNumber(row.channelWidthMHz) ? `${number(row.channelWidthMHz)} MHz` : EMPTY
           ],
           ["Standard", (row) => display(row.wlanStandard)]
         ]
@@ -636,7 +636,7 @@ function DeviceStats({ data }) {
         columns: [
           [
             "Band",
-            (row) => isNumber(row.frequencyGHz) ? number(row.frequencyGHz) + " GHz" : EMPTY
+            (row) => isNumber(row.frequencyGHz) ? `${number(row.frequencyGHz)} GHz` : EMPTY
           ],
           ["TX retries", (row) => percent(row.txRetriesPct)]
         ]
@@ -656,7 +656,7 @@ function Diagnostics({ data }) {
       Metrics,
       {
         items: [
-          ["Devices examined", number(data.devices_examined) + " / " + number(data.total_devices)],
+          ["Devices examined", `${number(data.devices_examined)} / ${number(data.total_devices)}`],
           [
             "Findings",
             number(findings.length),
@@ -822,7 +822,7 @@ function Overview({ data }) {
       }
     ),
     /* @__PURE__ */ jsx11(Section, { title: "Device status", children: /* @__PURE__ */ jsxs10("div", { className: "flex flex-wrap gap-2", children: [
-      states.map(([state, count]) => /* @__PURE__ */ jsx11(Badge, { highlighted: state === "ONLINE", children: human(state) + " \xB7 " + number(count) }, state)),
+      states.map(([state, count]) => /* @__PURE__ */ jsx11(Badge, { highlighted: state === "ONLINE", children: `${human(state)} \xB7 ${number(count)}` }, state)),
       !states.length && /* @__PURE__ */ jsx11("span", { children: "No device status reported." }),
       data.device_states_complete === false && /* @__PURE__ */ jsx11("span", { style: MUTED_STYLE, children: "Partial sample" })
     ] }) }),
@@ -864,7 +864,7 @@ function ViewContent({
             onDetail: (target, identifier, name) => change({ view: target, identifier, detailName: name || "", offset: 0 })
           }
         ),
-        /* @__PURE__ */ jsx12("p", { style: MUTED_STYLE, children: "Records: " + display(data.count) + (data.total_count == null ? "" : " / " + display(data.total_count)) + (data.complete === false ? " \xB7 Inventory incomplete" : "") })
+        /* @__PURE__ */ jsx12("p", { style: MUTED_STYLE, children: "Records: " + display(data.count) + (data.total_count == null ? "" : ` / ${display(data.total_count)}`) + (data.complete === false ? " \xB7 Inventory incomplete" : "") })
       ] });
   }
 }
@@ -933,7 +933,7 @@ function Dashboard({
             /* @__PURE__ */ jsx12(Button, { onClick: refresh, disabled: busy || !route, children: "Refresh" }),
             data && /* @__PURE__ */ jsx12(Badge, { highlighted: true, children: data.connection === "cloud" || view.startsWith("cloud-") ? "Cloud" : "Local" })
           ] }),
-          /* @__PURE__ */ jsx12("div", { style: MUTED_STYLE, children: route ? "Backend: " + route.targetProfile + " \xB7 Gateway: " + gateway + (current?.loadedAt ? " \xB7 Updated " + date(current.loadedAt) : "") : "Choose the agent configured for UniFi." })
+          /* @__PURE__ */ jsx12("div", { style: MUTED_STYLE, children: route ? "Backend: " + route.targetProfile + " \xB7 Gateway: " + gateway + (current?.loadedAt ? ` \xB7 Updated ${date(current.loadedAt)}` : "") : "Choose the agent configured for UniFi." })
         ] }),
         roster.failed && /* @__PURE__ */ jsx12("p", { role: "alert", style: PANEL, children: "Unable to list Hermes agents. Check your connection and reload agents." }),
         /* @__PURE__ */ jsx12(
@@ -941,7 +941,7 @@ function Dashboard({
           {
             "aria-label": "UniFi sections",
             className: "flex flex-wrap gap-1",
-            style: { paddingBottom: 10, borderBottom: "1px solid " + STROKE },
+            style: { paddingBottom: 10, borderBottom: `1px solid ${STROKE}` },
             children: tabs.map(([id, label]) => /* @__PURE__ */ jsx12(
               Button,
               {
@@ -958,8 +958,8 @@ function Dashboard({
           /* @__PURE__ */ jsx12(
             Heading,
             {
-              title: detail && active.detailName ? title + " \xB7 " + active.detailName : title,
-              caption: active.site ? "Site: " + (active.siteName || active.site) : "Configured or single site"
+              title: detail && active.detailName ? `${title} \xB7 ${active.detailName}` : title,
+              caption: active.site ? `Site: ${active.siteName || active.site}` : "Configured or single site"
             }
           ),
           /* @__PURE__ */ jsxs11("div", { className: "flex flex-wrap gap-1", children: [
@@ -987,14 +987,14 @@ function Dashboard({
           ] })
         ] }),
         error && /* @__PURE__ */ jsxs11("div", { role: "alert", style: PANEL, className: "flex flex-col gap-2", children: [
-          /* @__PURE__ */ jsx12("strong", { children: "Unable to load " + title.toLowerCase() }),
+          /* @__PURE__ */ jsx12("strong", { children: `Unable to load ${title.toLowerCase()}` }),
           /* @__PURE__ */ jsx12("p", { children: errorMessage(error) }),
           /* @__PURE__ */ jsx12("div", { children: /* @__PURE__ */ jsx12(Button, { onClick: refresh, children: "Try again" }) })
         ] }),
         !route && !roster.failed && /* @__PURE__ */ jsx12("div", { style: PANEL, children: roster.loading ? "Discovering available agents\u2026" : selectedKey ? "The previously selected agent is not available. Select an available agent or reload the list." : "Select an agent to load your network automatically." }),
-        busy && route && /* @__PURE__ */ jsxs11("div", { style: PANEL, role: "status", className: "flex flex-col gap-2", children: [
-          /* @__PURE__ */ jsx12("strong", { children: "Loading " + title.toLowerCase() + "\u2026" }),
-          /* @__PURE__ */ jsx12("span", { style: MUTED_STYLE, children: "Requesting data from " + route.profile })
+        busy && route && /* @__PURE__ */ jsxs11("output", { style: PANEL, className: "flex flex-col gap-2", children: [
+          /* @__PURE__ */ jsx12("strong", { children: `Loading ${title.toLowerCase()}\u2026` }),
+          /* @__PURE__ */ jsx12("span", { style: MUTED_STYLE, children: `Requesting data from ${route.profile}` })
         ] }),
         data && /* @__PURE__ */ jsxs11(Fragment, { children: [
           data.fallback_reason && /* @__PURE__ */ jsx12("p", { style: MUTED_STYLE, children: "Cloud unavailable; using verified local fallback." }),

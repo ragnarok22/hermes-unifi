@@ -14,7 +14,7 @@ export function Diagnostics({ data }: { data: ViewData }) {
     <div className="flex flex-col gap-3">
       <Metrics
         items={[
-          ['Devices examined', number(data.devices_examined) + ' / ' + number(data.total_devices)],
+          ['Devices examined', `${number(data.devices_examined)} / ${number(data.total_devices)}`],
           [
             'Findings',
             number(findings.length),

@@ -3,7 +3,7 @@ export const STROKE = 'var(--ui-stroke-secondary)'
 export const MUTED = 'var(--ui-text-secondary)'
 export const ACCENT = 'var(--ui-accent)'
 export const PANEL: CSSProperties = {
-  border: '1px solid ' + STROKE,
+  border: `1px solid ${STROKE}`,
   borderRadius: 10,
   padding: 14,
   minWidth: 0,

@@ -20,7 +20,7 @@ export const number = (value: unknown): string =>
   isNumber(value)
     ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
     : EMPTY
-export const percent = (value: unknown): string => (isNumber(value) ? number(value) + '%' : EMPTY)
+export const percent = (value: unknown): string => (isNumber(value) ? `${number(value)}%` : EMPTY)
 export const date = (value: unknown): string =>
   typeof value === 'string' && Number.isFinite(Date.parse(value))
     ? new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
@@ -31,9 +31,9 @@ export function duration(seconds: unknown): string {
   const hours = Math.floor((seconds % 86400) / 3600)
   const minutes = Math.floor((seconds % 3600) / 60)
   return (
-    [days ? days + 'd' : '', hours ? hours + 'h' : '', minutes ? minutes + 'm' : '']
+    [days ? `${days}d` : '', hours ? `${hours}h` : '', minutes ? `${minutes}m` : '']
       .filter(Boolean)
-      .join(' ') || (seconds < 60 ? Math.floor(seconds) + 's' : '0m')
+      .join(' ') || (seconds < 60 ? `${Math.floor(seconds)}s` : '0m')
   )
 }
 export function rate(value: unknown): string {
@@ -45,7 +45,7 @@ export function rate(value: unknown): string {
     bps /= 1000
     i++
   }
-  return number(bps) + ' ' + units[i]
+  return `${number(bps)} ${units[i]}`
 }
 export const speed = (mbps: unknown): string =>
   isNumber(mbps) && mbps >= 0 ? rate(mbps * 1000000) : EMPTY

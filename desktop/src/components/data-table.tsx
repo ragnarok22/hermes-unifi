@@ -14,11 +14,11 @@ export function DataTable<T>({
   const cell: CSSProperties = {
     padding: '11px 12px',
     textAlign: 'left',
-    borderBottom: '1px solid ' + STROKE,
+    borderBottom: `1px solid ${STROKE}`,
     verticalAlign: 'middle',
   }
   return (
-    <div style={{ border: '1px solid ' + STROKE, borderRadius: 10, overflowX: 'auto' }}>
+    <div style={{ border: `1px solid ${STROKE}`, borderRadius: 10, overflowX: 'auto' }}>
       <table
         style={{
           width: '100%',

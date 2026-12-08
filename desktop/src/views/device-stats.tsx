@@ -41,7 +41,7 @@ export function DeviceStats({ data }: { data: ViewData }) {
           columns={[
             [
               'Band',
-              (row) => (isNumber(row.frequencyGHz) ? number(row.frequencyGHz) + ' GHz' : EMPTY),
+              (row) => (isNumber(row.frequencyGHz) ? `${number(row.frequencyGHz)} GHz` : EMPTY),
             ],
             ['TX retries', (row) => percent(row.txRetriesPct)],
           ]}

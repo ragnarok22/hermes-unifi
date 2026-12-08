@@ -48,13 +48,13 @@ export function DeviceDetail({ data }: { data: ViewData }) {
           columns={[
             [
               'Band',
-              (row) => (isNumber(row.frequencyGHz) ? number(row.frequencyGHz) + ' GHz' : EMPTY),
+              (row) => (isNumber(row.frequencyGHz) ? `${number(row.frequencyGHz)} GHz` : EMPTY),
             ],
             ['Channel', (row) => display(row.channel)],
             [
               'Width',
               (row) =>
-                isNumber(row.channelWidthMHz) ? number(row.channelWidthMHz) + ' MHz' : EMPTY,
+                isNumber(row.channelWidthMHz) ? `${number(row.channelWidthMHz)} MHz` : EMPTY,
             ],
             ['Standard', (row) => display(row.wlanStandard)],
           ]}

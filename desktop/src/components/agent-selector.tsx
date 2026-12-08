@@ -22,7 +22,7 @@ export function AgentSelector({
         disabled={loading || routes.length === 0}
         onChange={(event) => choose(event.target.value)}
         style={{
-          border: '1px solid ' + STROKE,
+          border: `1px solid ${STROKE}`,
           borderRadius: 7,
           padding: '8px 10px',
           color: 'inherit',
@@ -34,11 +34,11 @@ export function AgentSelector({
         {routes.map((item) => (
           <option key={routeKey(item)} value={routeKey(item)}>
             {item.profile +
-              (item.targetProfile !== item.profile ? ' → ' + item.targetProfile : '') +
+              (item.targetProfile !== item.profile ? ` → ${item.targetProfile}` : '') +
               ' (' +
               item.mode +
               (routes.filter((other) => other.profile === item.profile).length > 1
-                ? ' · ' + item.connectionId
+                ? ` · ${item.connectionId}`
                 : '') +
               ')'}
           </option>

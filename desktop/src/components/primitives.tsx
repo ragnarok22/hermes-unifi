@@ -18,7 +18,7 @@ export function Button({
       onClick={onClick}
       disabled={disabled}
       style={{
-        border: '1px solid ' + (selected ? ACCENT : STROKE),
+        border: `1px solid ${selected ? ACCENT : STROKE}`,
         borderRadius: 7,
         padding: '7px 12px',
         cursor: disabled ? 'default' : 'pointer',
@@ -43,7 +43,7 @@ export function Badge({
   return (
     <span
       style={{
-        border: '1px solid ' + (highlighted ? ACCENT : STROKE),
+        border: `1px solid ${highlighted ? ACCENT : STROKE}`,
         color: highlighted ? ACCENT : MUTED,
         borderRadius: 20,
         padding: '3px 9px',
