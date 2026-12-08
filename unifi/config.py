@@ -162,9 +162,7 @@ class CloudSettings(Settings):
         return ssl.create_default_context()
 
     @classmethod
-    def load_cloud(
-        cls, config: Mapping[str, Any], env: Mapping[str, str]
-    ) -> "CloudSettings":
+    def load_cloud(cls, config: Mapping[str, Any], env: Mapping[str, str]) -> "CloudSettings":
         values = {
             "api_key": env.get("UNIFI_CLOUD_API_KEY", ""),
             "cloud_host_id": env.get("UNIFI_CLOUD_HOST_ID"),

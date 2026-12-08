@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Mapping
 from importlib import import_module
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -69,7 +69,7 @@ def profile_environment() -> Mapping[str, str]:
 class Connection:
     primary: Settings
     fallback: Settings | None = None
-    redactions: tuple[str, ...] = ()
+    redactions: tuple[str, ...] = field(default=(), repr=False)
 
 
 def profile_settings(get_config: ConfigReader, *, manager: bool = False) -> Connection:
@@ -83,9 +83,7 @@ def profile_settings(get_config: ConfigReader, *, manager: bool = False) -> Conn
     if mode not in ("local", "cloud", "auto"):
         raise UniFiError("configuration", "UNIFI_CONNECTION_MODE must be local, cloud or auto.")
     redactions = tuple(
-        environ[name]
-        for name in ("UNIFI_API_KEY", "UNIFI_CLOUD_API_KEY")
-        if environ.get(name)
+        environ[name] for name in ("UNIFI_API_KEY", "UNIFI_CLOUD_API_KEY") if environ.get(name)
     )
     if mode == "local":
         if manager:

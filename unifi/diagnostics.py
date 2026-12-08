@@ -123,7 +123,11 @@ def diagnose(network: Network, site: str, offset: int, max_devices: int) -> Reco
                 except UniFiError as exc:
                     # Authentication, rate-limit and deadline errors must stop the operation.
                     if exc.code in (
-                        "unauthorized", "forbidden", "rate_limited", "deadline", "cloud_unavailable"
+                        "unauthorized",
+                        "forbidden",
+                        "rate_limited",
+                        "deadline",
+                        "cloud_unavailable",
                     ):
                         raise
                     errors.append({"resource": resource, **exc.as_dict()})

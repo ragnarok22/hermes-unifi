@@ -95,10 +95,14 @@ def project(kind: str, record: Record, include_addresses: bool = False) -> Recor
     return result
 
 
-def sanitize(value: Any, secret: str) -> Any:
+def sanitize(value: Any, secret: str | tuple[str, ...]) -> Any:
     """Never echo the credential; bound untrusted labels and discard controls."""
     if isinstance(value, str):
-        safe = value.replace(secret, "[redacted]") if secret else value
+        safe = value
+        secrets = (secret,) if isinstance(secret, str) else secret
+        for key in sorted(secrets, key=len, reverse=True):
+            if key:
+                safe = safe.replace(key, "[redacted]")
         return "".join(c for c in safe if c.isprintable())[:256]
     if isinstance(value, dict):
         return {sanitize(k, secret): sanitize(v, secret) for k, v in value.items()}

@@ -105,6 +105,25 @@ def main():
                     assert result["error"]["code"] == "configuration", result
                     client.assert_not_called()
                     assert len(requests) == 2
+                    # The cloud key must also belong to this profile, not the process.
+                    (hephaestus / ".env").write_text(
+                        "UNIFI_CONNECTION_MODE=cloud\nUNIFI_CLOUD_HOST_ID=example-host\n"
+                    )
+                    with patch.dict(os.environ, {"UNIFI_CLOUD_API_KEY": CLAUDIO_KEY}):
+                        result = json.loads(handler({}))
+                        assert result["error"]["code"] == "configuration", result
+                        client.assert_not_called()
+                    (hephaestus / ".env").write_text(
+                        "UNIFI_CONNECTION_MODE=cloud\nUNIFI_CLOUD_HOST_ID=example-host\n"
+                        f"UNIFI_CLOUD_API_KEY={HEPHAESTUS_KEY}\n"
+                    )
+                    result = json.loads(handler({}))
+                    assert result["success"], result
+                    assert requests[-1][0].split("?")[0] == (
+                        "https://api.ui.com/v1/connector/consoles/example-host"
+                        "/proxy/network/integration/v1/sites"
+                    )
+                    assert requests[-1][1:] == (HEPHAESTUS_KEY, "GET")
                 finally:
                     constants.reset_hermes_home_override(token)
             finally:

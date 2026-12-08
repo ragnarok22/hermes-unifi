@@ -71,9 +71,7 @@ def manager_list(client: Client, route: str) -> Record:
     return {"data": rows, "count": len(rows), "complete": False}
 
 
-def _run_network(
-    name: str, args: Arguments, client: Client, *, restrict_site: bool
-) -> Record:
+def _run_network(name: str, args: Arguments, client: Client, *, restrict_site: bool) -> Record:
     network = Network(client)
     if restrict_site:
         site = client.settings.site_id
@@ -83,7 +81,9 @@ def _run_network(
         inventory = network.sites(limit=100)
         matches = [row for row in inventory["data"] if row.get("id") == site]
         if len(matches) != 1:
-            raise UniFiError("site_scope", "Configured site could not be verified on this endpoint.")
+            raise UniFiError(
+                "site_scope", "Configured site could not be verified on this endpoint."
+            )
         if name == "unifi_list_sites" and isinstance(args, PageArguments):
             data = matches if args.offset == 0 else []
             return {
@@ -143,8 +143,7 @@ def make_handler(name: str, get_config: ConfigReader) -> Callable[..., str]:
             parsed = TOOLS[name][1].model_validate(args)
             connection = profile_settings(get_config, manager=name in MANAGER_TOOLS)
             result = run_connection(name, parsed, connection)
-            for secret in connection.redactions:
-                result = sanitize(result, secret)
+            result = sanitize(result, connection.redactions)
             return json.dumps({"success": True, "data": result}, allow_nan=False)
         except ValidationError:
             error = UniFiError(
