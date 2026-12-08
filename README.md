@@ -6,7 +6,7 @@ Monitor and troubleshoot your UniFi network with [Hermes Agent](https://github.c
 
 - Check devices, connected clients, Wi-Fi, VLANs and network health.
 - Diagnose issues with the built-in troubleshooting skill.
-- Use Telegram, TUI or any Hermes channel with the `unifi` toolset enabled.
+- Monitor your network directly in [Hermes Desktop](#hermes-desktop-v030), or ask your agent in Telegram, TUI and other channels.
 - Read-only: the plugin does not change your network.
 
 **Requires Hermes Agent 0.23.6+.** Cloud access is available from v0.2.0 and has passed live testing. Automatic local fallback is covered by automated tests but has not been validated on live infrastructure. Install from the [latest stable release](https://github.com/ragnarok22/hermes-unifi/releases/latest).
@@ -101,9 +101,16 @@ Profile `.env` settings take precedence over optional plugin settings. See [all 
 
 ## Hermes Desktop (v0.3.0+)
 
-The optional **UniFi** page brings network overview, devices, clients, VLANs,
-Wi-Fi, Site Manager and diagnostics into Hermes Desktop. It uses the same
-read-only tools and profile configuration as Telegram and CLI.
+**New in [v0.3.0](https://github.com/ragnarok22/hermes-unifi/releases/tag/v0.3.0):** a native, read-only UniFi dashboard in Hermes Desktop, with:
+
+- Network overview, device status and firmware update indicators.
+- Searchable device and client inventories, VLANs and Wi-Fi networks.
+- Device statistics, port details and on-demand diagnostics.
+- Site Manager consoles and cloud sites.
+- Agent selection grouped by machine, including remote Hermes backends.
+- Automatic loading on navigation, with manual refresh when needed.
+
+The dashboard uses the same read-only tools and profile configuration as Telegram and CLI.
 
 1. Install and enable the agent plugin on the intended backend/profile.
 2. In Desktop, open **Hermes Market** and install or enable the UniFi desktop half from the same release (older Desktop layouts may use **Capabilities → Plugins**).
