@@ -55,7 +55,7 @@ function harness(preference = '') {
     fireEvent.change(screen.getByRole('combobox', { name: 'UniFi agent' }), {
       target: { value: routeKey(route) },
     })
-  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+  const click = (name: string) => fireEvent.click(screen.queryByRole('tab', { name }) || screen.getByRole('button', { name }))
   const ready = async () => {
     await screen.findByRole('option', { name: 'hephaestus (remote)' })
   }
@@ -181,4 +181,25 @@ test('site selection, details, stats and pagination use the same scoped RPC', as
     site_id: 'site-id',
   })
   await waitFor(() => expect(screen.getByText('CPU utilization')).toBeTruthy())
+})
+
+
+test('native UI states and selected tabs follow the loading lifecycle', async () => {
+  const h = harness(routeKey(remote))
+  await h.ready()
+  expect(screen.getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected')).toBe('true')
+  expect(document.querySelector('[data-slot="skeleton"]')).not.toBeNull()
+  await h.flush()
+  expect(document.querySelector('[data-slot="skeleton"]')).toBeNull()
+  host.requestProfile.mockResolvedValue({ success: true, data: { data: [], count: 0 } })
+  h.click('Clients')
+  expect(screen.getByRole('tab', { name: 'Clients' }).getAttribute('aria-selected')).toBe('true')
+  await h.flush()
+  expect(screen.getByText(/No records found/)).toBeTruthy()
+  host.requestProfile.mockResolvedValue({ success: false, error: { code: 'configuration' } })
+  h.click('Refresh')
+  await h.flush()
+  expect(screen.getByRole('alert')).toBeTruthy()
+  expect(document.querySelector('[data-slot="error-state"]')).not.toBeNull()
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
 })

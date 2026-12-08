@@ -1,10 +1,10 @@
-import { host, useValue, type PluginContext } from '@hermes/plugin-sdk'
-import { useRef, useState, type MutableRefObject } from 'react'
+import { ScrollArea, Separator, Tabs, TabsList, TabsTrigger, host, icons, useValue, type PluginContext } from '@hermes/plugin-sdk'
+import { useId, useRef, useState, type MutableRefObject } from 'react'
 import { errorMessage } from './api/errors'
 import { routeKey } from './api/unifi'
 import { AgentSelector } from './components/agent-selector'
 import { Badge, Button, Heading, TechnicalData } from './components/primitives'
-import { MUTED_STYLE, PANEL, STROKE } from './components/theme'
+import { NoAgent, ViewError, ViewLoading } from './components/view-states'
 import { useAgents } from './hooks/use-agents'
 import { useUniFiQuery } from './hooks/use-unifi-query'
 import { tabs, type DetailView, type View, type ViewData, type Selection } from './types'
@@ -55,7 +55,7 @@ function ViewContent({
               change({ view: target, identifier, detailName: name || '', offset: 0 })
             }
           />
-          <p style={MUTED_STYLE}>
+          <p className="text-xs text-muted-foreground">
             {'Records: ' +
               display(data.count) +
               (data.total_count == null ? '' : ` / ${display(data.total_count)}`) +
@@ -103,22 +103,21 @@ function Dashboard({
     epoch,
     invalidation,
   )
+  const panelId = useId()
   const { view } = active
   const title = titles[view] || tabs.find(([id]) => id === view)?.[1] || view
   const detail = view === 'device' || view === 'device-stats' || view === 'client'
   const activeTab = view === 'client' ? 'clients' : detail ? 'devices' : view
   return (
-    <main
-      className="flex h-full min-h-0 flex-col gap-4 overflow-auto p-4 text-sm"
-      style={{ maxWidth: 1440, width: '100%', margin: '0 auto' }}
-    >
+    <ScrollArea className="h-full min-h-0 w-full">
+    <main className="mx-auto flex w-full flex-col gap-4 p-4 text-sm" style={{ maxWidth: 1440 }}>
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-xl font-semibold">UniFi Network</h1>
-            <p style={MUTED_STYLE}>Network monitoring and diagnostics</p>
+            <p className="text-xs text-muted-foreground">Network monitoring and diagnostics</p>
           </div>
-          <Badge>Read only</Badge>
+          <Badge variant="outline">Read only</Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AgentSelector
@@ -127,11 +126,11 @@ function Dashboard({
             loading={roster.loading}
             choose={agents.choose}
           />
-          <Button onClick={() => void agents.reload()} disabled={roster.loading}>
-            Reload agents
+          <Button onClick={() => void agents.reload()} loading={roster.loading}>
+            <icons.Users aria-hidden="true" /> Reload agents
           </Button>
-          <Button onClick={refresh} disabled={busy || !route}>
-            Refresh
+          <Button onClick={refresh} disabled={!route} loading={busy} variant="secondary">
+            <icons.RefreshCw aria-hidden="true" /> Refresh
           </Button>
           {data && (
             <Badge highlighted>
@@ -139,7 +138,7 @@ function Dashboard({
             </Badge>
           )}
         </div>
-        <div style={MUTED_STYLE}>
+        <div className="text-xs text-muted-foreground">
           {route
             ? 'Backend: ' +
               route.targetProfile +
@@ -149,27 +148,18 @@ function Dashboard({
             : 'Choose the agent configured for UniFi.'}
         </div>
       </header>
-      {roster.failed && (
-        <p role="alert" style={PANEL}>
-          Unable to list Hermes agents. Check your connection and reload agents.
-        </p>
-      )}
-      <nav
-        aria-label="UniFi sections"
-        className="flex flex-wrap gap-1"
-        style={{ paddingBottom: 10, borderBottom: `1px solid ${STROKE}` }}
-      >
-        {tabs.map(([id, label]) => (
-          <Button
-            key={id}
-            onClick={() => change({ view: id, offset: 0, identifier: '', detailName: '' })}
-            disabled={!route}
-            selected={activeTab === id}
-          >
-            {label}
-          </Button>
-        ))}
-      </nav>
+      {roster.failed && <ViewError title="Unable to list Hermes agents" description="Check your connection and reload agents." retry={() => void agents.reload()} />}
+      <Separator />
+      <Tabs value={activeTab} onValueChange={(id) => {
+        const tab = tabs.find(([key]) => key === id)
+        if (tab && route) change({ view: tab[0], offset: 0, identifier: '', detailName: '' })
+      }} className="gap-4">
+        <TabsList aria-label="UniFi sections" className="h-auto flex-wrap justify-start">
+          {tabs.map(([id, label]) => (
+            <TabsTrigger key={id} value={id} id={`${panelId}-${id}`} aria-controls={panelId} disabled={!route}>{label}</TabsTrigger>
+          ))}
+        </TabsList>
+        <div id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${activeTab}`} className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Heading
           title={detail && active.detailName ? `${title} · ${active.detailName}` : title}
@@ -203,34 +193,13 @@ function Dashboard({
           )}
         </div>
       </div>
-      {error && (
-        <div role="alert" style={PANEL} className="flex flex-col gap-2">
-          <strong>{`Unable to load ${title.toLowerCase()}`}</strong>
-          <p>{errorMessage(error)}</p>
-          <div>
-            <Button onClick={refresh}>Try again</Button>
-          </div>
-        </div>
-      )}
-      {!route && !roster.failed && (
-        <div style={PANEL}>
-          {roster.loading
-            ? 'Discovering available agents…'
-            : selectedKey
-              ? 'The previously selected agent is not available. Select an available agent or reload the list.'
-              : 'Select an agent to load your network automatically.'}
-        </div>
-      )}
-      {busy && route && (
-        <output style={PANEL} className="flex flex-col gap-2">
-          <strong>{`Loading ${title.toLowerCase()}…`}</strong>
-          <span style={MUTED_STYLE}>{`Requesting data from ${route.profile}`}</span>
-        </output>
-      )}
+      {error && <ViewError title={`Unable to load ${title.toLowerCase()}`} description={errorMessage(error)} retry={refresh} />}
+      {!route && !roster.failed && <NoAgent loading={roster.loading} unavailable={!!selectedKey} />}
+      {busy && route && <ViewLoading title={title} agent={route.profile} />}
       {data && (
         <>
           {data.fallback_reason && (
-            <p style={MUTED_STYLE}>Cloud unavailable; using verified local fallback.</p>
+            <p className="text-xs text-muted-foreground">Cloud unavailable; using verified local fallback.</p>
           )}
           <ViewContent view={view} data={data} change={change} />
           <div className="flex flex-wrap gap-2">
@@ -244,6 +213,9 @@ function Dashboard({
           <TechnicalData data={data} />
         </>
       )}
+        </div>
+      </Tabs>
     </main>
+    </ScrollArea>
   )
 }
