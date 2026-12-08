@@ -1,141 +1,164 @@
 # Hermes UniFi
 
-Read-only [UniFi Network](https://ui.com/) integration for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Monitor your network using the official local Network API, Cloud Connector and Site Manager, without an extra server, MCP service or database.
+Monitor and troubleshoot your UniFi network with [Hermes Agent](https://github.com/NousResearch/hermes-agent), locally or through the cloud. No extra server or MCP service required.
 
-> **v0.1.0:** Local read-only monitoring. All ten tools were functionally verified on a UniFi Express 7 (UX7), UniFi Network 10.6.109 and Hermes Agent 0.23.6, including a Telegram session. The live test used a temporary TLS verification exception; it does not establish production TLS readiness.
+- Check devices, connected clients, Wi-Fi, VLANs and network health.
+- Diagnose issues with the built-in troubleshooting skill.
+- Use Telegram, TUI or any Hermes channel with the `unifi` toolset enabled.
+- Read-only: the plugin does not change your network.
 
-## Features
+**Requires Hermes Agent 0.23.6+.** Cloud access and automatic fallback are new in v0.2.0, currently under development. The [latest stable release](https://github.com/ragnarok22/hermes-unifi/releases/latest) is v0.1.1 (local access only).
 
-- Monitor gateways, switches, access points and connected clients.
-- Inspect networks, VLANs, Wi-Fi broadcasts and device statistics.
-- Diagnose device health with a built-in troubleshooting skill.
-- Keep credentials isolated per Hermes profile.
+## Install
 
-## Quick start
+### Ask your agent
 
-### 1. Get your UniFi credentials
+Copy and paste this into Hermes:
 
-**`UNIFI_HOST`** — The local HTTPS address of your UniFi console, reachable from Hermes (e.g. `https://unifi.example.com` or `https://192.168.1.1`). Do not include an API path.
-
-**`UNIFI_API_KEY`** — Generate a key on your console:
-
-1. Sign in to your local UniFi console and open **Network**.
-2. Open **Integrations** (under **Settings** or **Control Plane**, depending on your version).
-3. Select **Create API Key**, name it `hermes-unifi` and copy the key securely. It is shown only once.
-
-For local mode use the Network Integration API key, not a Site Manager key. For cloud mode generate a separate key in [Site Manager → Settings → API Keys](https://unifi.ui.com/settings/api-keys), enable **Site Manager** and **UniFi Applications → Network**, and restrict sites when possible. Protect is not required. See the [official UniFi API guide](https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API).
-
-### 2. Install and configure
-
-Requires Hermes Agent 0.23.6 or later.
-
-Open [the latest stable release](https://github.com/ragnarok22/hermes-unifi/releases/latest) and copy its pinned installation command. Replace `my-profile` with your Hermes profile name and `RELEASE_SHA` with the release's full commit SHA (for v0.1.0, `b83e9d567bcfc17169168819ed43e5279743caac`):
-
-```sh
-hermes -p my-profile plugins install ragnarok22/hermes-unifi --ref RELEASE_SHA
-hermes -p my-profile plugins config hermes-unifi
-hermes -p my-profile plugins enable hermes-unifi
+```text
+Install the latest stable release of https://github.com/ragnarok22/hermes-unifi and guide me through setup. Never ask for API keys in chat.
 ```
 
-Configure the active profile's .env as described below. Accept the dependency installation if you trust the plugin. Enable the `unifi` toolset on your intended platform and restart the Hermes gateway or session if needed.
+### Or install manually
 
-For the default profile, omit `-p my-profile`.
+Copy the install command from the [latest release](https://github.com/ragnarok22/hermes-unifi/releases/latest). Replace `RELEASE_SHA` with its full commit SHA:
 
-### 3. Ask Hermes
-
-- "Which devices are offline on my UniFi network?"
-- "List my connected clients and VLANs."
-- "Check my access points for health issues."
-
-To follow the bundled troubleshooting workflow, ask Hermes to load `hermes-unifi:network-troubleshooting` with `skill_view`.
-
-## Updates
-
-**Pinned installations (recommended):** Hermes keeps a plugin installed with `--ref` on that exact commit. To upgrade or roll back, select a published release and reinstall with its full SHA:
-
-```sh
-hermes -p my-profile plugins install ragnarok22/hermes-unifi --force --ref RELEASE_SHA
+```bash
+hermes plugins install ragnarok22/hermes-unifi --ref RELEASE_SHA
+hermes plugins enable hermes-unifi
 ```
 
-**Tracked installations (opt-in):** Starting with plugin v0.1.1, Hermes 0.23.6 can use the HTTPS [stable update feed](https://github.com/ragnarok22/hermes-unifi/releases/latest/download/latest.yml). An unpinned Git install initially clones the default branch, which may contain unreleased code. Subsequent feed-based updates select the published commit; this does not guarantee a stable initial install.
+For a named profile, add `-p my-profile` after `hermes`. Accept dependency preparation through Hermes PM if you trust the plugin. Enable the `unifi` toolset for your chosen channel, then start a new session or restart the gateway if needed.
 
-```sh
-hermes -p my-profile plugins check-updates
-hermes -p my-profile plugins update hermes-unifi
-```
+## Setup
 
-If Hermes reports a new or changed feed URL, review it before running `hermes -p my-profile plugins trust-update-url hermes-unifi`. Pinned installations remain pinned and do not follow the feed. Restart the relevant session or gateway after updating.
+Put the following variables in your Hermes profile's own `.env`:
 
-## Configuration
+- Default profile: `~/.hermes/.env`
+- Named profile: `~/.hermes/profiles/my-profile/.env`
 
-Set the variables for your chosen mode as literal values in the active profile's own Hermes-managed `.env` (see [example](.env.example)):
+Use your actual Hermes home if it differs. Keep this file private (permissions `0600`). Never paste keys into chat or commit them to Git.
+
+### Cloud (v0.2.0+)
+
+1. Open [UniFi Site Manager → Settings → API Keys](https://unifi.ui.com/settings/api-keys).
+2. Create a key with **Site Manager** and **UniFi Applications → Network** enabled. Remove Protect and limit access to your intended sites where possible.
+3. Add the key to your profile:
 
 ```dotenv
-UNIFI_CONNECTION_MODE=local
-UNIFI_HOST=https://unifi.example.com
-UNIFI_API_KEY=your-local-api-key
-
-# Cloud mode (replace local with cloud):
-# UNIFI_CLOUD_API_KEY=your-site-manager-api-key
-# UNIFI_CLOUD_HOST_ID=your-console-host-id  # optional in cloud mode
+UNIFI_CONNECTION_MODE=cloud
+UNIFI_CLOUD_API_KEY=your-cloud-key
 ```
+
+If there is exactly one eligible, unblocked console in the complete host listing, Hermes selects it automatically. For multiple consoles, ask Hermes to run `unifi_list_cloud_hosts` and set `UNIFI_CLOUD_HOST_ID` to the desired console's ID.
+
+Requires Cloud Connector support (UniFi OS console firmware 5.0.3+), Internet access and the appropriate API permissions. Cloud TLS verification is always enabled.
+
+### Local (all versions)
+
+1. Open your local UniFi console and enter **Network → Integrations**.
+2. Create a local Network API key.
+3. Configure the HTTPS address and key:
+
+```dotenv
+UNIFI_HOST=https://192.168.1.1
+UNIFI_API_KEY=your-local-key
+```
+
+Local is the default mode. In v0.2.0+, set `UNIFI_CONNECTION_MODE=local` explicitly if switching from cloud.
+
+For self-signed certificates, use a verified certificate or trusted CA with `UNIFI_CA_BUNDLE`. The certificate must match the hostname or IP. Never disable TLS verification in production.
+
+### Automatic fallback (v0.2.0+)
+
+Use cloud first and local access if the cloud connection becomes unavailable:
+
+```dotenv
+UNIFI_CONNECTION_MODE=auto
+UNIFI_CLOUD_API_KEY=your-cloud-key
+UNIFI_CLOUD_HOST_ID=your-console-id
+UNIFI_HOST=https://192.168.1.1
+UNIFI_API_KEY=your-local-key
+UNIFI_SITE_ID=your-network-site-uuid
+```
+
+Obtain the console ID with `unifi_list_cloud_hosts` and the Network site UUID with `unifi_list_sites`. Both connections must target the same site. Auto mode requires separate keys and trusted local TLS, and never falls back on authentication, permission or TLS validation errors.
+
+### Optional settings
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `UNIFI_CONNECTION_MODE` | `local` | `local`, `cloud`, or `auto` |
-| `UNIFI_CLOUD_API_KEY` | Cloud/auto | Site Manager key, separate from the local key |
-| `UNIFI_CLOUD_HOST_ID` | Optional in cloud; required in auto | Console host ID from `unifi_list_cloud_hosts` (not a Network site UUID) |
-| `UNIFI_HOST` | Local/auto | Local HTTPS origin |
-| `UNIFI_API_KEY` | Local/auto | Local Network Integration API key |
-| `UNIFI_SITE_ID` | Auto | Site UUID, discovered with `unifi_list_sites` |
-| `UNIFI_API_MODE` | `console` | `console` or `standalone`, if supported by your Network installation |
-| `UNIFI_VERIFY_SSL` | `true` | Verify TLS certificates |
-| `UNIFI_CA_BUNDLE` | Default trust | Trusted PEM CA bundle for private PKI |
+| `UNIFI_SITE_ID` | Automatic | Network site UUID; required in auto mode |
+| `UNIFI_API_MODE` | `console` | Local API type: `console` or `standalone` |
+| `UNIFI_VERIFY_SSL` | `true` | Local TLS verification |
+| `UNIFI_CA_BUNDLE` | System trust | Trusted PEM CA bundle |
 | `UNIFI_TIMEOUT` | `10` | HTTP timeout in seconds (1–20) |
-| `UNIFI_INCLUDE_ADDRESSES` | `false` | Include explicit IP and MAC fields |
+| `UNIFI_INCLUDE_ADDRESSES` | `false` | Include device/client IP and MAC fields |
 
-For optional settings, values in the active profile's `.env` take precedence over settings saved with `hermes plugins config hermes-unifi`.
+Profile `.env` settings take precedence over optional plugin settings. See [all environment variables](.env.example).
 
-Keep TLS verification enabled and use a hostname or IP matching the certificate. Configure credentials separately for each profile; shared overrides and process-environment fallbacks are not supported. Never commit credentials or share them in agent messages. The API key may have broader permissions than the plugin's read-only tools.
+## Try it
 
-### Connection modes
+Ask Hermes:
 
-- **local**: unchanged from v0.1.1; direct local Network API.
-- **cloud**: set `UNIFI_CLOUD_API_KEY`. If exactly one unblocked console is returned by a complete Site Manager host listing, it is selected automatically for that call. Otherwise use `unifi_list_cloud_hosts` and explicitly set `UNIFI_CLOUD_HOST_ID`. An explicit ID always takes precedence. All ten Network tools use Cloud Connector; UniFi OS firmware 5.0.3+ and appropriate console access are required.
-- **auto**: configure both separate keys, the matching local console and cloud host ID, and the same explicit Network site UUID in `UNIFI_SITE_ID`. Local TLS must be trusted. Cloud is tried first; only confirmed connectivity errors, cloud read timeout, or HTTP 502/503/504 permit fallback. Both endpoints are checked for the configured UUID; authentication, permissions, generic connection/TLS errors, and invalid data never trigger fallback. Site Manager discovery never falls back. Auto mode requires an explicit cloud host ID so fallback can work without Internet access.
+- Which devices are offline?
+- Who is connected to my network?
+- Show my Wi-Fi networks and VLANs.
+- Diagnose my access points.
 
-Cloud TLS verification cannot be disabled. Never reuse the same key for local and cloud access; matching configured keys are rejected. The Site Manager and Network site identifiers are not interchangeable. Cloud discovery works before a host ID is configured; the cloud account must have appropriate access. Discovery is bounded to 200 records; incomplete results are marked.
+For guided diagnosis, ask Hermes to load the `hermes-unifi:network-troubleshooting` skill.
 
-### TLS and self-signed certificates
+<details>
+<summary>Available tools</summary>
 
-If the console uses a self-signed certificate, configure a trusted CA or independently verified certificate with `UNIFI_CA_BUNDLE`. The certificate must also match the hostname or IP in `UNIFI_HOST` (an IP requires an IP SAN). Trusting a certificate alone does not fix a name mismatch.
-
-`UNIFI_VERIFY_SSL=false` disables server identity verification and can expose the API key to interception. Use only for explicitly authorized, temporary testing, never for production. Restore verification after testing.
-
-## Available tools
-
-| Tool | Description |
+| Tool | Purpose |
 | --- | --- |
-| `unifi_list_cloud_hosts` | Site Manager consoles and host IDs |
-| `unifi_list_cloud_sites` | Site Manager sites and host IDs |
 | `unifi_status` | Network overview |
-| `unifi_list_sites` | Sites and UUIDs |
+| `unifi_list_sites` | Network sites and UUIDs |
 | `unifi_list_devices` | Adopted devices |
 | `unifi_get_device` | Device details |
-| `unifi_device_stats` | Latest device statistics |
+| `unifi_device_stats` | Device statistics |
 | `unifi_list_clients` | Connected clients |
 | `unifi_get_client` | Client details |
 | `unifi_list_networks` | Networks and VLANs |
-| `unifi_list_wifi` | Wi-Fi broadcasts (no passwords) |
-| `unifi_diagnose` | Bounded device health checks |
+| `unifi_list_wifi` | Wi-Fi broadcasts |
+| `unifi_diagnose` | Device health checks |
+| `unifi_list_cloud_hosts` | Cloud console IDs (v0.2.0+) |
+| `unifi_list_cloud_sites` | Site Manager sites (v0.2.0+) |
 
-List tools support pagination; detail tools use API UUIDs, not MAC addresses. Diagnostics use snapshot-based heuristics, not active probes or historical monitoring. If multiple sites are available, select a site UUID or configure `UNIFI_SITE_ID`.
+Diagnostics use available snapshots, not active probes or historical monitoring. Network and Site Manager site IDs are different.
 
-## Development
+</details>
+
+## Updates
+
+For pinned installations, copy the desired release's full SHA:
+
+```bash
+hermes plugins install ragnarok22/hermes-unifi --force --ref RELEASE_SHA
+```
+
+For unpinned, tracked Git installs, Hermes supports the [stable update feed](https://github.com/ragnarok22/hermes-unifi/releases/latest/download/latest.yml) starting with v0.1.1:
+
+```bash
+hermes plugins check-updates
+hermes plugins update hermes-unifi
+```
+
+An unpinned initial install uses the default branch, not necessarily a stable release. Review any new or changed feed URL before approving it with `hermes plugins trust-update-url hermes-unifi`. Pinned installations require an explicit new SHA to update.
+
+## Compatibility and security
+
+Local access was tested on UniFi Express 7 (UX7), Network 10.6.109 and Hermes 0.23.6, including Telegram. The test used a temporary TLS exception, not a production-approved TLS configuration. Cloud and auto modes still require live acceptance.
+
+Credentials are resolved per profile. Use separate local and cloud keys; API keys may grant more permissions than the read-only plugin uses. See [SECURITY.md](SECURITY.md) for details.
+
+<details>
+<summary>Development</summary>
 
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
-```sh
+```bash
 uv sync --locked
 uv run ruff check .
 uv run ruff format --check .
@@ -145,21 +168,12 @@ hermes plugins doctor . --ci
 hermes plugins validate . --install-deps
 ```
 
-CI runs unit tests on Python 3.11 and 3.14, the Hermes profile contract, plugin validation and a locked dependency vulnerability audit. Version tags trigger verification before GitHub Release publication. Each new stable release includes exact-SHA installation commands and a `latest.yml` asset, uploaded before publication.
+CI checks Python 3.11 and 3.14, dependency vulnerabilities and the Hermes profile contract. Stable version tags trigger release verification and publication.
 
-Before production use, verify the tools against your own console with a dedicated key and trusted TLS certificate. The installed Network API specification is authoritative; other versions and standalone deployments have not been live-tested.
+Next: expanded Site Manager metrics, optional Desktop integration and explicitly authorized administrative actions.
 
-## Roadmap
+</details>
 
-- Expand Site Manager telemetry and multi-console monitoring.
-- Optional Hermes Desktop integration.
-- Explicitly authorized administrative actions with audit controls.
-- Configuration previews, rollback and verified compatibility.
+[Releases](https://github.com/ragnarok22/hermes-unifi/releases) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [MIT License](LICENSE)
 
-## Resources
-
-- [UniFi Network API](https://developer.ui.com/network/v10.6.106) · [Cloud Connector](https://developer.ui.com/network/v10.6.106/connectorget) · [Site Manager](https://developer.ui.com/site-manager/v1.0.0/gettingstarted)
-- [Hermes plugin developer guide](https://hermesagent.com/docs/developer-guide/plugins#step-2-write-the-manifest)
-- [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
-
-Cloud and auto modes are new in v0.2.0 and require live-console acceptance before production use.
+[UniFi API guide](https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API) · [Network API](https://developer.ui.com/network/v10.6.106) · [Cloud Connector](https://developer.ui.com/network/v10.6.106/connectorget) · [Site Manager](https://developer.ui.com/site-manager/v1.0.0/gettingstarted)
