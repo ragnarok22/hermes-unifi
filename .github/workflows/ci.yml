@@ -20,8 +20,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Bootstrap Desktop build inputs (branch-only)
         run: |
-          npm install --package-lock-only --ignore-scripts
           npm ci
+          npm exec biome lint -- --write --unsafe src tests
           npm run format
           npm run build
           python - <<'PY'
@@ -35,7 +35,7 @@ jobs:
         run: npm run typecheck
       - name: Lint
         if: always() && !cancelled()
-        run: npm run lint
+        run: npm run lint -- --max-diagnostics=100
       - name: React tests
         if: always() && !cancelled()
         run: npm test

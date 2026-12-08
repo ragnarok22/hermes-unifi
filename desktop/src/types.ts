@@ -1,7 +1,13 @@
 export const tabs = [
-  ['overview', 'Overview'], ['sites', 'Sites'], ['devices', 'Devices'],
-  ['clients', 'Clients'], ['networks', 'Networks'], ['wifi', 'Wi-Fi'],
-  ['diagnostics', 'Diagnostics'], ['cloud-hosts', 'Cloud consoles'], ['cloud-sites', 'Cloud sites'],
+  ['overview', 'Overview'],
+  ['sites', 'Sites'],
+  ['devices', 'Devices'],
+  ['clients', 'Clients'],
+  ['networks', 'Networks'],
+  ['wifi', 'Wi-Fi'],
+  ['diagnostics', 'Diagnostics'],
+  ['cloud-hosts', 'Cloud consoles'],
+  ['cloud-sites', 'Cloud sites'],
 ] as const
 export type Tab = (typeof tabs)[number][0]
 export type DetailView = 'device' | 'device-stats' | 'client'
@@ -47,6 +53,7 @@ export interface InventoryRow {
   model?: string
   state?: string
   firmwareVersion?: string
+  firmwareUpdatable?: boolean
   ipAddress?: string
   macAddress?: string
   type?: string

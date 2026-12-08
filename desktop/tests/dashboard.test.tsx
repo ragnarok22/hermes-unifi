@@ -6,25 +6,59 @@ import { App } from '../src/app'
 import { routeKey } from '../src/api/unifi'
 import type { ProfileRoute, ViewResult } from '../src/types'
 
-const remote: ProfileRoute = { connectionId: 'mini-pc', profile: 'hephaestus', targetProfile: 'hephaestus', mode: 'remote' }
-const other: ProfileRoute = { connectionId: 'mini-pc', profile: 'default', targetProfile: 'default', mode: 'remote' }
-const overview: ViewResult = { success: true, data: { device_count: 3, connected_client_count: 19, device_states_in_sample: { ONLINE: 3 } } }
+const remote: ProfileRoute = {
+  connectionId: 'mini-pc',
+  profile: 'hephaestus',
+  targetProfile: 'hephaestus',
+  mode: 'remote',
+}
+const other: ProfileRoute = {
+  connectionId: 'mini-pc',
+  profile: 'default',
+  targetProfile: 'default',
+  mode: 'remote',
+}
+const overview: ViewResult = {
+  success: true,
+  data: { device_count: 3, connected_client_count: 19, device_states_in_sample: { ONLINE: 3 } },
+}
 function harness(preference = '') {
   let stored = preference
   const timers: Array<{ run: () => void; canceled: boolean }> = []
   const ctx: PluginContext = {
-    storage: { get: () => stored, set: (_, value) => { stored = String(value) }, remove: () => { stored = '' } },
+    storage: {
+      get: () => stored,
+      set: (_, value) => {
+        stored = String(value)
+      },
+      remove: () => {
+        stored = ''
+      },
+    },
     setInterval: () => () => {},
-    setTimeout: run => { const task = { run, canceled: false }; timers.push(task); return () => { task.canceled = true } },
+    setTimeout: (run) => {
+      const task = { run, canceled: false }
+      timers.push(task)
+      return () => {
+        task.canceled = true
+      }
+    },
     registerMany: () => () => {},
   }
   render(<App ctx={ctx} />)
   async function flush() {
-    await act(async () => { for (const timer of timers.splice(0)) if (!timer.canceled) timer.run() })
+    await act(async () => {
+      for (const timer of timers.splice(0)) if (!timer.canceled) timer.run()
+    })
   }
-  const choose = (route: ProfileRoute) => fireEvent.change(screen.getByRole('combobox', { name: 'UniFi agent' }), { target: { value: routeKey(route) } })
-  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name, exact: true }))
-  const ready = async () => { await screen.findByRole('option', { name: 'hephaestus (remote)' }) }
+  const choose = (route: ProfileRoute) =>
+    fireEvent.change(screen.getByRole('combobox', { name: 'UniFi agent' }), {
+      target: { value: routeKey(route) },
+    })
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+  const ready = async () => {
+    await screen.findByRole('option', { name: 'hephaestus (remote)' })
+  }
   return { flush, choose, click, ready, stored: () => stored }
 }
 
@@ -45,7 +79,10 @@ test('explicit agent selection, tabs and refresh load automatically; only route 
   await screen.findByText('19')
   expect(host.requestProfile).toHaveBeenCalledTimes(1)
   expect(host.requestProfile.mock.calls[0][0]).toEqual(remote)
-  expect(host.requestProfile.mock.calls[0][2]).toMatchObject({ view: 'overview', profile: 'hephaestus' })
+  expect(host.requestProfile.mock.calls[0][2]).toMatchObject({
+    view: 'overview',
+    profile: 'hephaestus',
+  })
   expect(h.stored()).toBe(routeKey(remote))
   h.click('Clients')
   await h.flush()
@@ -73,7 +110,12 @@ test('opening with saved route loads once; missing route never queries another a
 
 test('switching agents discards a delayed response', async () => {
   let finish: (value: ViewResult) => void = () => {}
-  host.requestProfile.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  host.requestProfile.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+  )
   const h = harness(routeKey(remote))
   await h.ready()
   await h.flush()
@@ -82,8 +124,13 @@ test('switching agents discards a delayed response', async () => {
   h.choose(other)
   await h.flush()
   await screen.findByRole('alert')
-  expect(host.requestProfile.mock.calls[1][2]).toMatchObject({ view: 'overview', profile: 'default' })
-  await act(async () => { finish({ success: true, data: { device_count: 999 } }) })
+  expect(host.requestProfile.mock.calls[1][2]).toMatchObject({
+    view: 'overview',
+    profile: 'default',
+  })
+  await act(async () => {
+    finish({ success: true, data: { device_count: 999 } })
+  })
   expect(screen.queryByText('999')).toBeNull()
   expect(screen.getByRole('alert')).toBeTruthy()
 })
@@ -99,22 +146,39 @@ test('rapid navigation coalesces pending reads', async () => {
 })
 
 test('site selection, details, stats and pagination use the same scoped RPC', async () => {
-  host.requestProfile.mockResolvedValue({ success: true, data: { data: [{ id: 'site-id', name: 'Home' }], count: 1, next_offset: 25 } })
+  host.requestProfile.mockResolvedValue({
+    success: true,
+    data: { data: [{ id: 'site-id', name: 'Home' }], count: 1, next_offset: 25 },
+  })
   const h = harness(routeKey(remote))
   await h.ready()
   h.click('Sites')
   await h.flush()
   h.click('Use site')
   await h.flush()
-  expect(host.requestProfile.mock.lastCall?.[2]).toMatchObject({ view: 'overview', site_id: 'site-id' })
-  host.requestProfile.mockResolvedValue({ success: true, data: { data: [{ id: 'device-id', name: 'Gateway' }], count: 1, next_offset: 25 } })
+  expect(host.requestProfile.mock.lastCall?.[2]).toMatchObject({
+    view: 'overview',
+    site_id: 'site-id',
+  })
+  host.requestProfile.mockResolvedValue({
+    success: true,
+    data: { data: [{ id: 'device-id', name: 'Gateway' }], count: 1, next_offset: 25 },
+  })
   h.click('Devices')
   await h.flush()
   h.click('Next page')
   await h.flush()
-  expect(host.requestProfile.mock.lastCall?.[2]).toMatchObject({ view: 'devices', offset: 25, site_id: 'site-id' })
+  expect(host.requestProfile.mock.lastCall?.[2]).toMatchObject({
+    view: 'devices',
+    offset: 25,
+    site_id: 'site-id',
+  })
   h.click('Stats')
   await h.flush()
-  expect(host.requestProfile.mock.lastCall?.[2]).toMatchObject({ view: 'device-stats', identifier: 'device-id', site_id: 'site-id' })
+  expect(host.requestProfile.mock.lastCall?.[2]).toMatchObject({
+    view: 'device-stats',
+    identifier: 'device-id',
+    site_id: 'site-id',
+  })
   await waitFor(() => expect(screen.getByText('CPU utilization')).toBeTruthy())
 })

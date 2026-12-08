@@ -12,7 +12,12 @@ test('human-friendly units and Wi-Fi labels', () => {
   expect(networkLabel({ type: 'SPECIFIC' })).toBe('Assigned network')
 })
 test('route identity is exact; never fall back to the same name on another machine', () => {
-  const route: ProfileRoute = { connectionId: 'mini-pc', profile: 'hephaestus', targetProfile: 'hephaestus', mode: 'remote' }
+  const route: ProfileRoute = {
+    connectionId: 'mini-pc',
+    profile: 'hephaestus',
+    targetProfile: 'hephaestus',
+    mode: 'remote',
+  }
   const duplicate = { ...route, connectionId: 'another-machine' }
   expect(findRoute([duplicate], routeKey(route))).toBeUndefined()
   expect(findRoute([duplicate, route], routeKey(route))).toBe(route)

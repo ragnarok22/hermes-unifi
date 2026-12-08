@@ -3,8 +3,10 @@
 // Hermes supplies the actual implementation; this is not an SDK shim at runtime.
 declare module '@hermes/plugin-sdk' {
   import type { ReactNode } from 'react'
-  import type { ProfileRoute } from './types'
-  export interface ReadableAtom<T> { get(): T }
+  type ProfileRoute = import('./types').ProfileRoute
+  export interface ReadableAtom<T> {
+    get(): T
+  }
   export interface PluginContext {
     storage: {
       get<T>(key: string, fallback: T): unknown
@@ -13,14 +15,25 @@ declare module '@hermes/plugin-sdk' {
     }
     setInterval(callback: () => void, ms: number): () => void
     setTimeout(callback: () => void, ms: number): () => void
-    registerMany(contributions: Array<{
-      id: string; area: string; data: Record<string, unknown>; render?: () => ReactNode
-    }>): () => void
+    registerMany(
+      contributions: Array<{
+        id: string
+        area: string
+        data: Record<string, unknown>
+        render?: () => ReactNode
+      }>,
+    ): () => void
   }
   export const host: {
     state: { gateway: ReadableAtom<string> }
     profileRoutes(): Promise<ProfileRoute[]>
-    requestProfile<T>(route: ProfileRoute, method: string, params: Record<string, unknown>, timeoutMs?: number, options?: { spawnPriority: 'foreground' | 'background' }): Promise<T>
+    requestProfile<T>(
+      route: ProfileRoute,
+      method: string,
+      params: Record<string, unknown>,
+      timeoutMs?: number,
+      options?: { spawnPriority: 'foreground' | 'background' },
+    ): Promise<T>
   }
   export function useValue<T>(atom: ReadableAtom<T>): T
   export function gatewayActivationEpoch(): number

@@ -4,10 +4,31 @@ import { backendError } from '../api/errors'
 import { readView, routeKey } from '../api/unifi'
 import type { ProfileRoute, Selection, Snapshot, ViewParams } from '../types'
 
-export const freshSelection = (scope: string): Selection => ({ scope, view: 'overview', site: '', siteName: '', offset: 0, identifier: '', detailName: '' })
-export const viewKey = (selection: Selection, revision: number): string => JSON.stringify([selection.scope, selection.view, selection.site, selection.offset, selection.identifier, revision])
+export const freshSelection = (scope: string): Selection => ({
+  scope,
+  view: 'overview',
+  site: '',
+  siteName: '',
+  offset: 0,
+  identifier: '',
+  detailName: '',
+})
+export const viewKey = (selection: Selection, revision: number): string =>
+  JSON.stringify([
+    selection.scope,
+    selection.view,
+    selection.site,
+    selection.offset,
+    selection.identifier,
+    revision,
+  ])
 
-export function useUniFiQuery(ctx: PluginContext, route: ProfileRoute | undefined, epoch: number, invalidation: MutableRefObject<number>) {
+export function useUniFiQuery(
+  ctx: PluginContext,
+  route: ProfileRoute | undefined,
+  epoch: number,
+  invalidation: MutableRefObject<number>,
+) {
   const scope = route ? JSON.stringify([epoch, routeKey(route)]) : ''
   const [selection, setSelection] = useState(() => freshSelection(''))
   const [revision, setRevision] = useState(0)
@@ -15,16 +36,19 @@ export function useUniFiQuery(ctx: PluginContext, route: ProfileRoute | undefine
   const active = selection.scope === scope ? selection : freshSelection(scope)
   const { view, site, offset, identifier } = active
   const key = viewKey(active, revision)
-  const current = snapshot?.key === key && snapshot.epoch === gatewayActivationEpoch() && route ? snapshot : null
+  const current =
+    snapshot?.key === key && snapshot.epoch === gatewayActivationEpoch() && route ? snapshot : null
   const busy = !!route && !current
 
   function change(next: Partial<Selection>) {
     invalidation.current++
     setSnapshot(null)
     setSelection({ ...active, ...next, scope })
-    setRevision(value => value + 1)
+    setRevision((value) => value + 1)
   }
-  function refresh() { change({}) }
+  function refresh() {
+    change({})
+  }
 
   useEffect(() => {
     if (!route || gatewayActivationEpoch() !== epoch) return
@@ -39,12 +63,17 @@ export function useUniFiQuery(ctx: PluginContext, route: ProfileRoute | undefine
       if (!stillCurrent()) return
       try {
         const result = await readView(capturedRoute, params, stillCurrent)
-        if (result && stillCurrent()) setSnapshot({ key, epoch, result, loadedAt: new Date().toISOString() })
+        if (result && stillCurrent())
+          setSnapshot({ key, epoch, result, loadedAt: new Date().toISOString() })
       } catch (error) {
-        if (stillCurrent()) setSnapshot({ key, epoch, result: { success: false, error: backendError(error) } })
+        if (stillCurrent())
+          setSnapshot({ key, epoch, result: { success: false, error: backendError(error) } })
       }
     }, 120)
-    return () => { if (invalidation.current === id) invalidation.current++; cancel() }
+    return () => {
+      if (invalidation.current === id) invalidation.current++
+      cancel()
+    }
   }, [key, scope])
 
   const data = current?.result.success ? current.result.data : null
