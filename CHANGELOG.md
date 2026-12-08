@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0] — Unreleased
+
+- Add Cloud Connector transport for the existing ten Network tools and Site Manager host/site discovery.
+- Add local, cloud and auto modes with distinct profile-owned credentials, mandatory cloud TLS and restricted local fallback.
+- Keep existing local variable names and default behavior. Cloud and auto live-console validation remains pending.
+
 ## [0.1.1] — Unreleased
 
 - Add a Hermes-native stable update feed via GitHub Release assets.

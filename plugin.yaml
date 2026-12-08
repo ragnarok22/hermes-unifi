@@ -1,14 +1,16 @@
 name: hermes-unifi
 label: Hermes UniFi
-version: "0.1.1"
+version: "0.2.0"
 requires_hermes: ">=0.23.6"
-description: Read-only UniFi Network inventory, monitoring and diagnostics using the official local API.
+description: Read-only UniFi Network inventory, monitoring and diagnostics using official local and cloud APIs.
 author: Reinier Hernandez
 license: MIT
 homepage: https://github.com/ragnarok22/hermes-unifi
 update_url: https://github.com/ragnarok22/hermes-unifi/releases/latest/download/latest.yml
 tags: [unifi, network, monitoring, homelab]
 provides_tools:
+  - unifi_list_cloud_hosts
+  - unifi_list_cloud_sites
   - unifi_status
   - unifi_list_sites
   - unifi_list_devices
@@ -19,15 +21,19 @@ provides_tools:
   - unifi_list_networks
   - unifi_list_wifi
   - unifi_diagnose
-requires_env:
-  - name: UNIFI_API_KEY
-    description: Profile-specific local UniFi Network API key from Settings > Integrations
-    url: https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API
-    secret: true
-  - name: UNIFI_HOST
-    description: Profile-specific local HTTPS origin of the UniFi console (no path)
-    secret: false
 config_schema:
+  local_api_key:
+    type: secret
+    env: UNIFI_API_KEY
+    label: Local Network API key
+    required: false
+    description: Local Network integration key; required for local and auto mode.
+  cloud_api_key:
+    type: secret
+    env: UNIFI_CLOUD_API_KEY
+    label: Cloud Site Manager API key
+    required: false
+    description: Site Manager API key; required for cloud and auto mode.
   site_id:
     type: str
     label: Site UUID
