@@ -1,6 +1,6 @@
 [project]
 name = "hermes-unifi"
-version = "0.1.1"
+version = "0.2.0"
 description = "Native read-only UniFi Network plugin for Hermes Agent"
 readme = "README.md"
 requires-python = ">=3.11"

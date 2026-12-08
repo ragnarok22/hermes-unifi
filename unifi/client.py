@@ -2,6 +2,9 @@
 
 import json
 import logging
+import errno
+import socket
+import ssl
 import re
 import threading
 import time
@@ -10,7 +13,7 @@ from typing import Self
 import httpx
 from pydantic import ValidationError
 
-from .config import Settings
+from .config import CloudSettings, Settings
 from .exceptions import UniFiError
 from .models import Page, Record
 
@@ -27,7 +30,7 @@ _ROUTES = re.compile(
 )
 
 
-def _pace(deadline: float) -> None:
+def _pace(deadline: float, interval: float = 0.2) -> None:
     """Process-wide pacing, including concurrent agent calls."""
     global _NEXT_REQUEST
     with _RATE_LOCK:
@@ -37,7 +40,26 @@ def _pace(deadline: float) -> None:
             raise UniFiError("deadline", "UniFi operation reached its time budget.")
         if delay:
             time.sleep(delay)
-        _NEXT_REQUEST = time.monotonic() + 0.2
+        _NEXT_REQUEST = time.monotonic() + interval
+
+
+def _cloud_network_failure(exc: BaseException) -> bool:
+    """Only positively identified network failures can trigger fallback."""
+    chain: list[BaseException] = []
+    current: BaseException | None = exc
+    while current is not None and len(chain) < 12:
+        chain.append(current)
+        current = current.__cause__ or current.__context__
+    if any(isinstance(item, ssl.SSLError) for item in chain):
+        return False
+    return any(
+        isinstance(item, socket.gaierror)
+        or (
+            isinstance(item, OSError)
+            and item.errno in (errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ECONNREFUSED)
+        )
+        for item in chain
+    )
 
 
 class Client:
@@ -67,12 +89,26 @@ class Client:
     def __exit__(self, *_: object) -> None:
         self.http.close()
 
-    def get(self, route: str, params: dict[str, int] | None = None) -> Record:
-        if not _ROUTES.fullmatch(route):
+    def get(self, route: str, params: dict[str, int | str] | None = None) -> Record:
+        cloud = isinstance(self.settings, CloudSettings)
+        manager = cloud and route in ("hosts", "manager-sites")
+        if not manager and not _ROUTES.fullmatch(route):
             raise UniFiError("invalid_route", "Only documented read-only UniFi routes are allowed.")
         if self.calls >= _MAX_CALLS or time.monotonic() >= self.deadline:
             raise UniFiError("deadline", "UniFi operation reached its request or time budget.")
-        _pace(self.deadline)
+        if isinstance(self.settings, CloudSettings):
+            _pace(self.deadline, 0.65)
+            if manager:
+                route = "sites" if route == "manager-sites" else route
+            elif self.settings.cloud_host_id:
+                route = (
+                    f"connector/consoles/{self.settings.cloud_host_id}/proxy/network/integration/v1/"
+                    + route
+                )
+            else:
+                raise UniFiError("configuration", "Cloud host ID is required.")
+        else:
+            _pace(self.deadline)
         self.calls += 1
         timeout = min(self.settings.timeout, self.deadline - time.monotonic())
         if timeout <= 0:
@@ -90,6 +126,8 @@ class Client:
                         429: ("rate_limited", "UniFi rate limit reached; retry later."),
                         501: ("unsupported", "This endpoint is unsupported by the controller."),
                     }.get(status, ("http_error", "UniFi returned an unexpected HTTP status."))
+                    if cloud and status in (502, 503, 504):
+                        code, message = "cloud_unavailable", "UniFi cloud service is unavailable."
                     if 300 <= status < 400:
                         code, message = (
                             "redirect",
@@ -106,9 +144,15 @@ class Client:
                         )
                     body.extend(chunk)
             payload = json.loads(body)
+        except httpx.ReadTimeout:
+            if cloud:
+                raise UniFiError("cloud_unavailable", "UniFi cloud read timed out.") from None
+            raise UniFiError("timeout", "UniFi did not respond before the timeout.") from None
         except httpx.TimeoutException:
             raise UniFiError("timeout", "UniFi did not respond before the timeout.") from None
-        except httpx.HTTPError:
+        except httpx.HTTPError as exc:
+            if cloud and _cloud_network_failure(exc):
+                raise UniFiError("cloud_unavailable", "UniFi cloud is unreachable.") from None
             raise UniFiError("connection", "UniFi connection or TLS validation failed.") from None
         except (ValueError, UnicodeError):
             raise UniFiError("invalid_response", "UniFi did not return valid JSON.") from None

@@ -48,7 +48,7 @@ def test_registration_manifest_and_no_network(plugin):
         plugin.register(ctx)
     manifest = yaml.safe_load((Path(__file__).resolve().parents[1] / "plugin.yaml").read_text())
     assert set(ctx.tools) == set(manifest["provides_tools"])
-    assert len(ctx.tools) == 10
+    assert len(ctx.tools) == 12
     assert ctx.skills["network-troubleshooting"].is_file()
     for name, registered in ctx.tools.items():
         assert registered["schema"]["name"] == name
@@ -76,6 +76,8 @@ def test_every_handler(registered):
         for route, value in routes.items():
             router.get(BASE + route).mock(return_value=httpx.Response(200, json=value))
         for name, tool in registered.tools.items():
+            if name in ("unifi_list_cloud_hosts", "unifi_list_cloud_sites"):
+                continue
             args = {}
             if name in ("unifi_get_device", "unifi_device_stats"):
                 args = {"device_id": DEVICE}

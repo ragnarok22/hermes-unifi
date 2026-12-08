@@ -1,6 +1,6 @@
 # Hermes UniFi
 
-Read-only [UniFi Network](https://ui.com/) integration for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Monitor your local network using the official Integration API, without an extra server, MCP service or database.
+Read-only [UniFi Network](https://ui.com/) integration for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Monitor your network using the official local Network API, Cloud Connector and Site Manager, without an extra server, MCP service or database.
 
 > **v0.1.0:** Local read-only monitoring. All ten tools were functionally verified on a UniFi Express 7 (UX7), UniFi Network 10.6.109 and Hermes Agent 0.23.6, including a Telegram session. The live test used a temporary TLS verification exception; it does not establish production TLS readiness.
 
@@ -23,7 +23,7 @@ Read-only [UniFi Network](https://ui.com/) integration for [Hermes Agent](https:
 2. Open **Integrations** (under **Settings** or **Control Plane**, depending on your version).
 3. Select **Create API Key**, name it `hermes-unifi` and copy the key securely. It is shown only once.
 
-Use the local Network Integration API, not the cloud Site Manager API at `api.ui.com`. See the [official UniFi API guide](https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API).
+For local mode use the Network Integration API key, not a Site Manager key. For cloud mode generate a separate key in [Site Manager → Settings → API Keys](https://unifi.ui.com/settings/api-keys). See the [official UniFi API guide](https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API).
 
 ### 2. Install and configure
 
@@ -37,7 +37,7 @@ hermes -p my-profile plugins config hermes-unifi
 hermes -p my-profile plugins enable hermes-unifi
 ```
 
-Enter your host and API key when prompted. Accept the dependency installation if you trust the plugin. Enable the `unifi` toolset on your intended platform and restart the Hermes gateway or session if needed.
+Configure the active profile's .env as described below. Accept the dependency installation if you trust the plugin. Enable the `unifi` toolset on your intended platform and restart the Hermes gateway or session if needed.
 
 For the default profile, omit `-p my-profile`.
 
@@ -68,17 +68,25 @@ If Hermes reports a new or changed feed URL, review it before running `hermes -p
 
 ## Configuration
 
-Set the two required variables as literal values in the active profile's own Hermes-managed `.env` (see [example](.env.example)):
+Set the variables for your chosen mode as literal values in the active profile's own Hermes-managed `.env` (see [example](.env.example)):
 
 ```dotenv
+UNIFI_CONNECTION_MODE=local
 UNIFI_HOST=https://unifi.example.com
 UNIFI_API_KEY=your-local-api-key
+
+# Cloud mode (replace local with cloud):
+# UNIFI_CLOUD_API_KEY=your-site-manager-api-key
+# UNIFI_CLOUD_HOST_ID=your-console-host-id
 ```
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `UNIFI_HOST` | Required | Local HTTPS origin |
-| `UNIFI_API_KEY` | Required | Local Network Integration API key |
+| `UNIFI_CONNECTION_MODE` | `local` | `local`, `cloud`, or `auto` |
+| `UNIFI_CLOUD_API_KEY` | Cloud/auto | Site Manager key, separate from the local key |
+| `UNIFI_CLOUD_HOST_ID` | Cloud/auto | Console host ID from `unifi_list_cloud_hosts` (not a Network site UUID) |
+| `UNIFI_HOST` | Local/auto | Local HTTPS origin |
+| `UNIFI_API_KEY` | Local/auto | Local Network Integration API key |
 | `UNIFI_SITE_ID` | Auto | Site UUID, discovered with `unifi_list_sites` |
 | `UNIFI_API_MODE` | `console` | `console` or `standalone`, if supported by your Network installation |
 | `UNIFI_VERIFY_SSL` | `true` | Verify TLS certificates |
@@ -90,6 +98,14 @@ For optional settings, values in the active profile's `.env` take precedence ove
 
 Keep TLS verification enabled and use a hostname or IP matching the certificate. Configure credentials separately for each profile; shared overrides and process-environment fallbacks are not supported. Never commit credentials or share them in agent messages. The API key may have broader permissions than the plugin's read-only tools.
 
+### Connection modes
+
+- **local**: unchanged from v0.1.1; direct local Network API.
+- **cloud**: set `UNIFI_CLOUD_API_KEY`, use `unifi_list_cloud_hosts` to discover the console ID, then set `UNIFI_CLOUD_HOST_ID`. All ten Network tools use Cloud Connector; UniFi OS firmware 5.0.3+ and appropriate console access are required.
+- **auto**: configure both separate keys, the matching local console and cloud host ID, and the same explicit Network site UUID in `UNIFI_SITE_ID`. Local TLS must be trusted. Cloud is tried first; only confirmed connectivity errors, cloud read timeout, or HTTP 502/503/504 permit fallback. Both endpoints are checked for the configured UUID; authentication, permissions, generic connection/TLS errors, and invalid data never trigger fallback. Site Manager discovery never falls back.
+
+Cloud TLS verification cannot be disabled. The Site Manager and Network site identifiers are not interchangeable. Cloud discovery works before a host ID is configured; the cloud account must have appropriate access. Discovery is bounded to 200 records; incomplete results are marked.
+
 ### TLS and self-signed certificates
 
 If the console uses a self-signed certificate, configure a trusted CA or independently verified certificate with `UNIFI_CA_BUNDLE`. The certificate must also match the hostname or IP in `UNIFI_HOST` (an IP requires an IP SAN). Trusting a certificate alone does not fix a name mismatch.
@@ -100,6 +116,8 @@ If the console uses a self-signed certificate, configure a trusted CA or indepen
 
 | Tool | Description |
 | --- | --- |
+| `unifi_list_cloud_hosts` | Site Manager consoles and host IDs |
+| `unifi_list_cloud_sites` | Site Manager sites and host IDs |
 | `unifi_status` | Network overview |
 | `unifi_list_sites` | Sites and UUIDs |
 | `unifi_list_devices` | Adopted devices |
@@ -133,12 +151,15 @@ Before production use, verify the tools against your own console with a dedicate
 
 ## Roadmap
 
-- v0.2: Cloud Connector and Site Manager APIs, local/cloud selection, safe local fallback and multi-console monitoring.
+- Expand Site Manager telemetry and multi-console monitoring.
+- Optional Hermes Desktop integration.
 - Explicitly authorized administrative actions with audit controls.
 - Configuration previews, rollback and verified compatibility.
 
 ## Resources
 
-- [UniFi Network API](https://developer.ui.com/network/v10.0.162)
+- [UniFi Network API](https://developer.ui.com/network/v10.6.106) · [Cloud Connector](https://developer.ui.com/network/v10.6.106/connectorget) · [Site Manager](https://developer.ui.com/site-manager/v1.0.0/gettingstarted)
 - [Hermes plugin developer guide](https://hermesagent.com/docs/developer-guide/plugins#step-2-write-the-manifest)
 - [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
+
+Cloud and auto modes are new in v0.2.0 and require live-console acceptance before production use.

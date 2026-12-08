@@ -47,6 +47,18 @@ DEVICE = {"type": "string", "description": "Device UUID from unifi_list_devices.
 CLIENT = {"type": "string", "description": "Client UUID from unifi_list_clients."}
 
 TOOLS: dict[str, tuple[str, type[Arguments], dict[str, Any], list[str]]] = {
+    "unifi_list_cloud_hosts": (
+        "List Site Manager consoles and host IDs for cloud configuration (cloud/auto only).",
+        Arguments,
+        {},
+        [],
+    ),
+    "unifi_list_cloud_sites": (
+        "List Site Manager sites and host IDs. Site Manager IDs are not Network UUIDs.",
+        Arguments,
+        {},
+        [],
+    ),
     "unifi_status": (
         "Summarize controller inventory, versions, device states and client count. Not an Internet test.",
         SiteArguments,
@@ -54,7 +66,7 @@ TOOLS: dict[str, tuple[str, type[Arguments], dict[str, Any], list[str]]] = {
         [],
     ),
     "unifi_list_sites": (
-        "Discover local sites visible to the configured API key.",
+        "Discover Network sites and UUIDs on the configured controller.",
         PageArguments,
         PAGE,
         [],

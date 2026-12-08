@@ -130,3 +130,53 @@ class Settings(BaseModel):
                 "configuration",
                 "Invalid or missing UniFi configuration in the active profile. Check UNIFI_HOST, UNIFI_API_KEY, site UUID and TLS settings.",
             ) from None
+
+
+class CloudSettings(Settings):
+    """Fixed Ubiquiti cloud origin; never accepts local TLS overrides."""
+
+    cloud_host_id: str | None = None
+    host: str = "https://api.ui.com"
+
+    @field_validator("host")
+    @classmethod
+    def validate_host(cls, value: str) -> str:
+        if value != "https://api.ui.com":
+            raise ValueError("Cloud origin is fixed")
+        return value
+
+    @field_validator("cloud_host_id", mode="before")
+    @classmethod
+    def validate_cloud_id(cls, value: Any) -> str | None:
+        if value in (None, ""):
+            return None
+        if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_:-]{1,200}", value):
+            raise ValueError("Invalid cloud host ID")
+        return value
+
+    @property
+    def prefix(self) -> str:
+        return "/v1/"
+
+    def ssl_context(self) -> ssl.SSLContext:
+        return ssl.create_default_context()
+
+    @classmethod
+    def load_cloud(
+        cls, config: Mapping[str, Any], env: Mapping[str, str]
+    ) -> "CloudSettings":
+        values = {
+            "api_key": env.get("UNIFI_CLOUD_API_KEY", ""),
+            "cloud_host_id": env.get("UNIFI_CLOUD_HOST_ID"),
+            **{k: v for k, v in config.items() if k in ("site_id", "timeout", "include_addresses")},
+        }
+        for field in ("site_id", "timeout", "include_addresses"):
+            name = f"UNIFI_{field.upper()}"
+            if name in env:
+                values[field] = env[name]
+        try:
+            return cls.model_validate(values)
+        except (ValidationError, ValueError):
+            raise UniFiError(
+                "configuration", "Invalid or missing cloud credentials or configuration."
+            ) from None
