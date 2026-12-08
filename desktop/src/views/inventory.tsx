@@ -37,7 +37,7 @@ export function Inventory({
       columns = [
         ['Device', name],
         ['Model', (row) => display(row.model)],
-        ['Status', (row) => <Badge highlighted={row.state === 'ONLINE'}>{human(row.state)}</Badge>],
+        ['Status', (row) => <Badge variant={row.state === 'ONLINE' ? 'success' : row.state === 'OFFLINE' ? 'warn' : 'muted'}>{human(row.state)}</Badge>],
         ['Firmware', (row) => display(row.firmwareVersion)],
         ...optionalColumn(rows, 'ipAddress', 'IP address'),
         ...optionalColumn(rows, 'macAddress', 'MAC address'),
@@ -115,7 +115,7 @@ export function Inventory({
             row.isBlocked == null ? (
               EMPTY
             ) : (
-              <Badge highlighted={!row.isBlocked}>{row.isBlocked ? 'Blocked' : 'Available'}</Badge>
+              <Badge variant={row.isBlocked ? 'warn' : 'success'}>{row.isBlocked ? 'Blocked' : 'Available'}</Badge>
             ),
         ],
         ['Last connection change', (row) => date(row.lastConnectionStateChange)],

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { MUTED, PANEL, STROKE } from './theme'
+import { EmptyState } from '@hermes/plugin-sdk'
+import { STROKE } from './theme'
 export type Column<T> = [label: string, render: (row: T) => ReactNode]
 export function DataTable<T>({
   rows,
@@ -10,7 +11,7 @@ export function DataTable<T>({
   columns: Column<T>[]
   action?: (row: T) => ReactNode
 }) {
-  if (!rows.length) return <div style={PANEL}>No records found.</div>
+  if (!rows.length) return <EmptyState title="No records found" />
   const cell: CSSProperties = {
     padding: '11px 12px',
     textAlign: 'left',
@@ -18,7 +19,7 @@ export function DataTable<T>({
     verticalAlign: 'middle',
   }
   return (
-    <div style={{ border: `1px solid ${STROKE}`, borderRadius: 10, overflowX: 'auto' }}>
+    <div className="overflow-x-auto rounded-lg border border-(--ui-stroke-secondary)">
       <table
         style={{
           width: '100%',
@@ -33,7 +34,8 @@ export function DataTable<T>({
               <th
                 key={label}
                 scope="col"
-                style={{ ...cell, color: MUTED, fontWeight: 550, whiteSpace: 'nowrap' }}
+                className="whitespace-nowrap font-medium text-muted-foreground"
+                style={cell}
               >
                 {label}
               </th>

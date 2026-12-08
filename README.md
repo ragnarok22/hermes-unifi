@@ -207,7 +207,7 @@ npm test
 npm run build
 ```
 
-Edit the TypeScript/TSX files in `desktop/src/` (kebab-case filenames). Commit the generated `desktop/plugin.js`; Hermes loads only that ESM file and needs no Node.js dependencies at install time. CI verifies the bundle is reproducible.
+Edit the TypeScript/TSX files in `desktop/src/` (kebab-case filenames). Use Hermes' native UI kit and host-provided Tailwind utilities; do not install a second shadcn or Tailwind runtime. Commit the generated `desktop/plugin.js`; Hermes loads only that ESM file and needs no Node.js dependencies at install time. CI verifies the bundle is reproducible.
 
 CI checks Python 3.11 and 3.14, dependency vulnerabilities and the Hermes profile contract. Stable version tags trigger release verification and publication.
 

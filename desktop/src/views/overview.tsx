@@ -1,6 +1,5 @@
 import { Metrics } from '../components/metric-card'
 import { Badge, Section } from '../components/primitives'
-import { MUTED_STYLE } from '../components/theme'
 import type { ViewData } from '../types'
 import { human, number } from '../utils/formatters'
 
@@ -19,15 +18,15 @@ export function Overview({ data }: { data: ViewData }) {
       <Section title="Device status">
         <div className="flex flex-wrap gap-2">
           {states.map(([state, count]) => (
-            <Badge key={state} highlighted={state === 'ONLINE'}>
+            <Badge key={state} variant={state === 'ONLINE' ? 'success' : state === 'OFFLINE' ? 'warn' : 'muted'}>
               {`${human(state)} · ${number(count)}`}
             </Badge>
           ))}
           {!states.length && <span>No device status reported.</span>}
-          {data.device_states_complete === false && <span style={MUTED_STYLE}>Partial sample</span>}
+          {data.device_states_complete === false && <span className="text-xs text-muted-foreground">Partial sample</span>}
         </div>
       </Section>
-      <p style={MUTED_STYLE}>{data.note || 'Point-in-time controller inventory.'}</p>
+      <p className="text-xs text-muted-foreground">{data.note || 'Point-in-time controller inventory.'}</p>
     </div>
   )
 }

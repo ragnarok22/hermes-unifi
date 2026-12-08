@@ -1,8 +1,8 @@
+import { EmptyState } from '@hermes/plugin-sdk'
 import { DataTable } from '../components/data-table'
 import { FieldGrid } from '../components/field-grid'
 import { Metrics } from '../components/metric-card'
 import { Badge, Heading, Section } from '../components/primitives'
-import { MUTED, MUTED_STYLE, PANEL } from '../components/theme'
 import type { ViewData } from '../types'
 import { display, human, number } from '../utils/formatters'
 
@@ -26,12 +26,12 @@ export function Diagnostics({ data }: { data: ViewData }) {
       <Heading title="Findings" />
       {findings.length ? (
         findings.map((item, i) => (
-          <div key={i} style={PANEL} className="flex flex-col gap-2">
+          <div key={i} className="flex min-w-0 flex-col gap-2 rounded-lg border border-(--ui-stroke-secondary) p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge highlighted={item.severity === 'warning'}>{human(item.severity)}</Badge>
+              <Badge variant={item.severity === 'warning' ? 'warn' : 'muted'}>{human(item.severity)}</Badge>
               <strong>{human(item.code)}</strong>
             </div>
-            <div style={MUTED_STYLE}>{display(item.device_name || item.device_id)}</div>
+            <div className="text-xs text-muted-foreground">{display(item.device_name || item.device_id)}</div>
             <p>{display(item.suggestion)}</p>
             <FieldGrid
               items={Object.entries(item.evidence || {}).map(([key, value]) => [
@@ -42,9 +42,7 @@ export function Diagnostics({ data }: { data: ViewData }) {
           </div>
         ))
       ) : (
-        <div style={PANEL}>
-          No findings in this sample. Unavailable checks are not treated as healthy.
-        </div>
+        <EmptyState title="No findings in this sample" description="Unavailable checks are not treated as healthy." />
       )}
       <Section title="Coverage">
         <DataTable
@@ -64,7 +62,7 @@ export function Diagnostics({ data }: { data: ViewData }) {
         />
       </Section>
       <Section title="Limitations">
-        <ul style={{ paddingLeft: 20, color: MUTED, listStyle: 'disc' }}>
+        <ul className="list-disc pl-5 text-xs text-muted-foreground">
           {(data.limitations || []).map((item, i) => (
             <li key={i}>{item}</li>
           ))}

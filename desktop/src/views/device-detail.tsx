@@ -2,7 +2,6 @@ import { DataTable } from '../components/data-table'
 import { FieldGrid } from '../components/field-grid'
 import { Metrics } from '../components/metric-card'
 import { Badge, Section } from '../components/primitives'
-import { MUTED_STYLE } from '../components/theme'
 import type { ViewData } from '../types'
 import { EMPTY, date, display, human, isNumber, number, speed } from '../utils/formatters'
 
@@ -60,7 +59,7 @@ export function DeviceDetail({ data }: { data: ViewData }) {
           ]}
         />
       </Section>
-      {data.interfaces_truncated && <p style={MUTED_STYLE}>Interface list is truncated.</p>}
+      {data.interfaces_truncated && <p className="text-xs text-muted-foreground">Interface list is truncated.</p>}
     </div>
   )
 }

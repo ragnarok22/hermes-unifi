@@ -1,13 +1,13 @@
 import { display, isNumber } from '../utils/formatters'
-import { ACCENT, GRID, MUTED_STYLE, PANEL, STROKE } from './theme'
+import { ACCENT, GRID, STROKE } from './theme'
 
 export type Metric = [label: string, value: unknown, note?: string, gauge?: number]
 export function MetricCard({ metric: [label, value, note, gauge] }: { metric: Metric }) {
   return (
-    <div style={PANEL} className="flex flex-col gap-2">
-      <span style={MUTED_STYLE}>{label}</span>
+    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-(--ui-stroke-secondary) p-3">
+      <span className="text-xs text-muted-foreground">{label}</span>
       <span
-        style={{ fontSize: '1.5rem', fontWeight: 650, lineHeight: 1.2, overflowWrap: 'anywhere' }}
+        className="break-words text-2xl font-semibold tabular-nums" style={{ overflowWrap: 'anywhere' }}
       >
         {display(value)}
       </span>
@@ -25,7 +25,7 @@ export function MetricCard({ metric: [label, value, note, gauge] }: { metric: Me
           />
         </div>
       )}
-      {note && <span style={MUTED_STYLE}>{note}</span>}
+      {note && <span className="text-xs text-muted-foreground">{note}</span>}
     </div>
   )
 }

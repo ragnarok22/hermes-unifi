@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { GRID, MUTED_STYLE } from './theme'
+import { GRID } from './theme'
 export type Field = [label: string, value: ReactNode]
 export function FieldGrid({ items }: { items: Field[] }) {
   return (
@@ -7,8 +7,8 @@ export function FieldGrid({ items }: { items: Field[] }) {
       {items
         .filter(([, value]) => value !== undefined && value !== null && value !== '')
         .map(([label, value]) => (
-          <div key={label} style={{ minWidth: 0 }}>
-            <dt style={MUTED_STYLE}>{label}</dt>
+          <div key={label} className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
             <dd style={{ margin: '3px 0 0', overflowWrap: 'anywhere' }}>{value}</dd>
           </div>
         ))}
