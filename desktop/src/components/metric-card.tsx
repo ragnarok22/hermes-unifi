@@ -7,7 +7,8 @@ export function MetricCard({ metric: [label, value, note, gauge] }: { metric: Me
     <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-(--ui-stroke-secondary) p-3">
       <span className="text-xs text-muted-foreground">{label}</span>
       <span
-        className="break-words text-2xl font-semibold tabular-nums" style={{ overflowWrap: 'anywhere' }}
+        className="break-words text-2xl font-semibold tabular-nums"
+        style={{ overflowWrap: 'anywhere' }}
       >
         {display(value)}
       </span>

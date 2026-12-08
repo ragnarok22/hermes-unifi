@@ -18,15 +18,22 @@ export function Overview({ data }: { data: ViewData }) {
       <Section title="Device status">
         <div className="flex flex-wrap gap-2">
           {states.map(([state, count]) => (
-            <Badge key={state} variant={state === 'ONLINE' ? 'success' : state === 'OFFLINE' ? 'warn' : 'muted'}>
+            <Badge
+              key={state}
+              variant={state === 'ONLINE' ? 'success' : state === 'OFFLINE' ? 'warn' : 'muted'}
+            >
               {`${human(state)} · ${number(count)}`}
             </Badge>
           ))}
           {!states.length && <span>No device status reported.</span>}
-          {data.device_states_complete === false && <span className="text-xs text-muted-foreground">Partial sample</span>}
+          {data.device_states_complete === false && (
+            <span className="text-xs text-muted-foreground">Partial sample</span>
+          )}
         </div>
       </Section>
-      <p className="text-xs text-muted-foreground">{data.note || 'Point-in-time controller inventory.'}</p>
+      <p className="text-xs text-muted-foreground">
+        {data.note || 'Point-in-time controller inventory.'}
+      </p>
     </div>
   )
 }

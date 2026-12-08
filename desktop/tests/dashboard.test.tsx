@@ -55,7 +55,8 @@ function harness(preference = '') {
     fireEvent.change(screen.getByRole('combobox', { name: 'UniFi agent' }), {
       target: { value: routeKey(route) },
     })
-  const click = (name: string) => fireEvent.click(screen.queryByRole('tab', { name }) || screen.getByRole('button', { name }))
+  const click = (name: string) =>
+    fireEvent.click(screen.queryByRole('tab', { name }) || screen.getByRole('button', { name }))
   const ready = async () => {
     await screen.findByRole('option', { name: 'hephaestus (remote)' })
   }
@@ -182,7 +183,6 @@ test('site selection, details, stats and pagination use the same scoped RPC', as
   })
   await waitFor(() => expect(screen.getByText('CPU utilization')).toBeTruthy())
 })
-
 
 test('native UI states and selected tabs follow the loading lifecycle', async () => {
   const h = harness(routeKey(remote))

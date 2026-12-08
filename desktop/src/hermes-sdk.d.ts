@@ -62,14 +62,28 @@ declare module '@hermes/plugin-sdk' {
   export const SelectValue: ComponentType<{ placeholder?: ReactNode }>
   export const SelectContent: ComponentType<{ children?: ReactNode }>
   export const SelectItem: ComponentType<{ children?: ReactNode; value: string }>
-  export const Tabs: ComponentType<{ children?: ReactNode; value?: string; onValueChange?: (value: string) => void; className?: string }>
+  export const Tabs: ComponentType<{
+    children?: ReactNode
+    value?: string
+    onValueChange?: (value: string) => void
+    className?: string
+  }>
   export const TabsList: ComponentType<ComponentProps<'div'>>
   export const TabsTrigger: ComponentType<ComponentProps<'button'> & { value: string }>
   export const ScrollArea: ComponentType<ComponentProps<'div'>>
   export const Separator: ComponentType<{ className?: string }>
   export const Skeleton: ComponentType<ComponentProps<'div'>>
-  export const EmptyState: ComponentType<{ title: string; description?: string; className?: string }>
-  export const ErrorState: ComponentType<{ title: ReactNode; description?: ReactNode; children?: ReactNode; className?: string }>
+  export const EmptyState: ComponentType<{
+    title: string
+    description?: string
+    className?: string
+  }>
+  export const ErrorState: ComponentType<{
+    title: ReactNode
+    description?: ReactNode
+    children?: ReactNode
+    className?: string
+  }>
   export const icons: {
     RefreshCw: ComponentType<ComponentProps<'svg'>>
     Users: ComponentType<ComponentProps<'svg'>>

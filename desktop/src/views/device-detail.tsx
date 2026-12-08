@@ -59,7 +59,9 @@ export function DeviceDetail({ data }: { data: ViewData }) {
           ]}
         />
       </Section>
-      {data.interfaces_truncated && <p className="text-xs text-muted-foreground">Interface list is truncated.</p>}
+      {data.interfaces_truncated && (
+        <p className="text-xs text-muted-foreground">Interface list is truncated.</p>
+      )}
     </div>
   )
 }

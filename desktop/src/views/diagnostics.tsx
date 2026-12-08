@@ -26,12 +26,19 @@ export function Diagnostics({ data }: { data: ViewData }) {
       <Heading title="Findings" />
       {findings.length ? (
         findings.map((item, i) => (
-          <div key={i} className="flex min-w-0 flex-col gap-2 rounded-lg border border-(--ui-stroke-secondary) p-3">
+          <div
+            key={i}
+            className="flex min-w-0 flex-col gap-2 rounded-lg border border-(--ui-stroke-secondary) p-3"
+          >
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={item.severity === 'warning' ? 'warn' : 'muted'}>{human(item.severity)}</Badge>
+              <Badge variant={item.severity === 'warning' ? 'warn' : 'muted'}>
+                {human(item.severity)}
+              </Badge>
               <strong>{human(item.code)}</strong>
             </div>
-            <div className="text-xs text-muted-foreground">{display(item.device_name || item.device_id)}</div>
+            <div className="text-xs text-muted-foreground">
+              {display(item.device_name || item.device_id)}
+            </div>
             <p>{display(item.suggestion)}</p>
             <FieldGrid
               items={Object.entries(item.evidence || {}).map(([key, value]) => [
@@ -42,7 +49,10 @@ export function Diagnostics({ data }: { data: ViewData }) {
           </div>
         ))
       ) : (
-        <EmptyState title="No findings in this sample" description="Unavailable checks are not treated as healthy." />
+        <EmptyState
+          title="No findings in this sample"
+          description="Unavailable checks are not treated as healthy."
+        />
       )}
       <Section title="Coverage">
         <DataTable
