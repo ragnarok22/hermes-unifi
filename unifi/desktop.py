@@ -84,7 +84,9 @@ class ViewRequest(BaseModel):
     identifier: str | None = Field(default=None, min_length=36, max_length=36)
 
 
-def read_view_rpc(params: dict[str, Any], *, session_id: str | None = None, **kwargs: Any) -> Record:
+def read_view_rpc(
+    params: dict[str, Any], *, session_id: str | None = None, **kwargs: Any
+) -> Record:
     """Hermes routes the call; the requested profile only asserts its backend identity."""
     try:
         request = ViewRequest.model_validate(params)
