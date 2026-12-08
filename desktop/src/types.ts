@@ -29,9 +29,21 @@ export interface Selection {
   identifier: string
   detailName: string
 }
+export interface AgentRoster {
+  agents: Array<{
+    connectionId: string
+    profile: string
+    targetProfile?: string
+    connectionLabel?: string
+    reachable?: boolean
+    profileMetadata?: { display_name?: string; description?: string; title?: string }
+  }>
+  sources: Array<{ connectionId: string; label: string; reachable: boolean; needsSignIn?: boolean }>
+}
 export interface Roster {
   epoch: number
   routes: ProfileRoute[]
+  metadata?: AgentRoster
   loading: boolean
   failed: boolean
 }

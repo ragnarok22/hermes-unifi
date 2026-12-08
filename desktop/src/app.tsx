@@ -170,6 +170,7 @@ function Dashboard({
           </div>
           <AgentSelector
             routes={routes}
+            metadata={roster.metadata}
             route={route}
             loading={roster.loading}
             choose={agents.choose}

@@ -27,6 +27,7 @@ declare module '@hermes/plugin-sdk' {
   export const host: {
     state: { gateway: ReadableAtom<string> }
     profileRoutes(): Promise<ProfileRoute[]>
+    agents?(): Promise<import('./types').AgentRoster>
     requestProfile<T>(
       route: ProfileRoute,
       method: string,
@@ -46,6 +47,13 @@ declare module '@hermes/plugin-sdk' {
     loading?: boolean
   }
   export const Button: ComponentType<ButtonProps>
+  export const DropdownMenu: ComponentType<{ children?: ReactNode }>
+  export const DropdownMenuTrigger: ComponentType<{ asChild?: boolean; children?: ReactNode }>
+  export const DropdownMenuContent: ComponentType<ComponentProps<'div'> & { align?: 'start' | 'center' | 'end' }>
+  export const DropdownMenuItem: ComponentType<Omit<ComponentProps<'div'>, 'onSelect'> & { onSelect?: (event: Event) => void; textValue?: string }>
+  export const DropdownMenuSeparator: ComponentType<{ className?: string }>
+  export const Codicon: ComponentType<{ name: string; size?: string | number; className?: string }>
+  export function profileColor(name: string): string | null
   export const Input: ComponentType<ComponentProps<'input'>>
   export type BadgeProps = ComponentProps<'span'> & {
     variant?: 'default' | 'muted' | 'success' | 'warn' | 'destructive' | 'outline' | 'solid'
