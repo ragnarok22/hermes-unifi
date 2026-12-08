@@ -1,14 +1,15 @@
 # Changelog
 
-## [0.2.0] — Unreleased
+## [0.2.0] — 2026-12-08
 
 - Automatically discover a single accessible cloud console when no host ID is configured; keep explicit host selection for multiple consoles and offline fallback.
-
 - Add Cloud Connector transport for the existing ten Network tools and Site Manager host/site discovery.
 - Add local, cloud and auto modes with distinct profile-owned credentials, mandatory cloud TLS and restricted local fallback.
-- Keep existing local variable names and default behavior. Cloud and auto live-console validation remains pending.
+- Keep existing local variable names and default behavior.
+- Live cloud acceptance passed on UX7 / UniFi Network 10.6.109 / Hermes Agent 0.23.6: all 12 tools worked in Telegram (13 successful calls, including client pagination), with automatic host discovery and verified TLS.
+- Auto mode passed automated tests; live fallback and trusted local TLS acceptance remain pending.
 
-## [0.1.1] — Unreleased
+## [0.1.1] — 2026-12-08
 
 - Add a Hermes-native stable update feed via GitHub Release assets.
 - Generate exact-commit installation and upgrade commands in release notes.

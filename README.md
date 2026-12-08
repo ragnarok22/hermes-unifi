@@ -7,7 +7,7 @@ Monitor and troubleshoot your UniFi network with [Hermes Agent](https://github.c
 - Use Telegram, TUI or any Hermes channel with the `unifi` toolset enabled.
 - Read-only: the plugin does not change your network.
 
-**Requires Hermes Agent 0.23.6+.** Cloud access and automatic fallback are new in v0.2.0, currently under development. The [latest stable release](https://github.com/ragnarok22/hermes-unifi/releases/latest) is v0.1.1 (local access only).
+**Requires Hermes Agent 0.23.6+.** Cloud access is available from v0.2.0 and has passed live testing. Automatic local fallback is covered by automated tests but has not been validated on live infrastructure. Install from the [latest stable release](https://github.com/ragnarok22/hermes-unifi/releases/latest).
 
 ## Install
 
@@ -71,7 +71,7 @@ For self-signed certificates, use a verified certificate or trusted CA with `UNI
 
 ### Automatic fallback (v0.2.0+)
 
-Use cloud first and local access if the cloud connection becomes unavailable:
+Use cloud first and local access for supported cloud connectivity failures. This mode has automated test coverage but has not yet passed live acceptance:
 
 ```dotenv
 UNIFI_CONNECTION_MODE=auto
@@ -149,7 +149,15 @@ An unpinned initial install uses the default branch, not necessarily a stable re
 
 ## Compatibility and security
 
-Local access was tested on UniFi Express 7 (UX7), Network 10.6.109 and Hermes 0.23.6, including Telegram. The test used a temporary TLS exception, not a production-approved TLS configuration. Cloud and auto modes still require live acceptance.
+Tested on UniFi Express 7 (UX7), UniFi Network 10.6.109 and Hermes Agent 0.23.6, including Telegram.
+
+| Mode | Live validation |
+| --- | --- |
+| Cloud (v0.2.0) | All 12 tools passed with verified TLS, automatic console discovery and client pagination (13 successful calls). |
+| Local (v0.1.0) | All 10 tools passed using a temporary TLS exception; trusted local TLS was not validated. |
+| Auto (v0.2.0) | Automated tests passed; live fallback acceptance is pending. |
+
+The cloud acceptance run on December 8, 2026 approved the tested read-only path. No keys were found in the 13 tool results and 60 session log lines reviewed. This is not an independent security audit.
 
 Credentials are resolved per profile. Use separate local and cloud keys; API keys may grant more permissions than the read-only plugin uses. See [SECURITY.md](SECURITY.md) for details.
 
