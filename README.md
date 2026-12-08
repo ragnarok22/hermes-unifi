@@ -11,6 +11,8 @@ Monitor and troubleshoot your UniFi network with [Hermes Agent](https://github.c
 
 **Requires Hermes Agent 0.23.6+.** Cloud access is available from v0.2.0 and has passed live testing. Automatic local fallback is covered by automated tests but has not been validated on live infrastructure. Install from the [latest stable release](https://github.com/ragnarok22/hermes-unifi/releases/latest).
 
+![Hermes UniFi v0.3.0 overview in Hermes Desktop](assets/screenshots/overview.webp)
+
 ## Install
 
 ### Ask your agent
@@ -113,7 +115,7 @@ Profile `.env` settings take precedence over optional plugin settings. See [all 
 The dashboard uses the same read-only tools and profile configuration as Telegram and CLI.
 
 1. Install and enable the agent plugin on the intended backend/profile.
-2. In Desktop, open **Hermes Market** and install or enable the UniFi desktop half from the same release (older Desktop layouts may use **Capabilities → Plugins**).
+2. In Desktop, open **Hermes Market → Install from Git**, enter `ragnarok22/hermes-unifi`, and choose **Desktop**. This plugin is not the catalog entry named `unifi`, which belongs to a different repository. Review the [v0.3.0 release](https://github.com/ragnarok22/hermes-unifi/releases/tag/v0.3.0); select its exact revision if your installer supports pinning.
    For a remote backend, install the desktop half on the machine running Desktop
    using the reviewed release's source (the backend alone cannot copy it remotely).
 3. Open **UniFi** from the sidebar. Choose the agent where UniFi is configured from the **Agent** menu, and the Overview loads automatically. Sidebar navigation, site selection, details and pagination load automatically; use **Refresh** for a new snapshot. Desktop remembers only your explicitly selected agent route and revalidates it when reopening. Opening a chat is not enough to select an agent for the panel.
@@ -122,6 +124,20 @@ The dashboard uses the same read-only tools and profile configuration as Telegra
 The page loads on opening and navigation (no background UniFi polling), never sends keys to the frontend,
 and discards results when the selected agent or gateway changes. Requests use Hermes' registry-routed native plugin RPC, not the active gateway's REST scope. No network settings can be
 edited from this page. The maintainer confirmed live remote-cloud reads and visually accepted the final Desktop layout on December 8, 2026. Automated tests cover profile isolation; a complete live cross-profile acceptance run and clean-install acceptance have not been documented.
+
+### Desktop screenshots
+
+**Device inventory** — search and filter adopted devices.
+
+![UniFi device inventory with IP and MAC addresses redacted](assets/screenshots/devices.webp)
+
+**Device statistics** — CPU, memory, uptime, uplink traffic and radio metrics.
+
+![UniFi device statistics with IP and MAC addresses redacted](assets/screenshots/device-statistics.webp)
+
+**Diagnostics** — findings and missing checks from a controller snapshot.
+
+![UniFi diagnostics with device IDs redacted](assets/screenshots/diagnostics.webp)
 
 ## Try it
 
