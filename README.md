@@ -99,6 +99,23 @@ Obtain the console ID with `unifi_list_cloud_hosts` and the Network site UUID wi
 
 Profile `.env` settings take precedence over optional plugin settings. See [all environment variables](.env.example).
 
+## Hermes Desktop (v0.3.0+)
+
+The optional **UniFi** page brings network overview, devices, clients, VLANs,
+Wi-Fi, Site Manager and diagnostics into Hermes Desktop. It uses the same
+read-only tools and profile configuration as Telegram and CLI.
+
+1. Install and enable the agent plugin on the intended backend/profile.
+2. In Desktop, open **Capabilities → Plugins**, rescan, and enable the UniFi desktop half.
+   For a remote backend, install the desktop half on the machine running Desktop
+   using the reviewed release's source (the backend alone cannot copy it remotely).
+3. Open **UniFi** from the sidebar. Check the active profile, select a view and press **Refresh**.
+   Select a Network site from the Sites view if your profile has several.
+
+The page requests data only on explicit actions, never sends keys to the frontend,
+and discards results when the gateway/profile changes. No network settings can be
+edited from this page. Desktop live acceptance is pending for v0.3.0.
+
 ## Try it
 
 Ask Hermes:
@@ -180,7 +197,7 @@ hermes plugins validate . --install-deps
 
 CI checks Python 3.11 and 3.14, dependency vulnerabilities and the Hermes profile contract. Stable version tags trigger release verification and publication.
 
-Next: expanded Site Manager metrics, optional Desktop integration and explicitly authorized administrative actions.
+Next: expanded Site Manager metrics and explicitly authorized administrative actions.
 
 </details>
 

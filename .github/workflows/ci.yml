@@ -80,6 +80,10 @@ jobs:
             echo "Mismatched version unexpectedly accepted" >&2
             exit 1
           fi
+      - name: Check Desktop plugin JavaScript syntax
+        run: node --input-type=module --check < desktop/plugin.js
+      - name: Verify Desktop API contract in Hermes runtime
+        run: uv run --project hermes-upstream --locked --no-dev python "$GITHUB_WORKSPACE/tests/hermes_desktop_contract.py"
       - name: Verify real Hermes profile isolation
         run: uv run --project hermes-upstream --locked --no-dev python "$GITHUB_WORKSPACE/tests/hermes_profile_contract.py"
       - name: Validate native plugin registration
