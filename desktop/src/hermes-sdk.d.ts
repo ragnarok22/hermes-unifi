@@ -49,8 +49,15 @@ declare module '@hermes/plugin-sdk' {
   export const Button: ComponentType<ButtonProps>
   export const DropdownMenu: ComponentType<{ children?: ReactNode }>
   export const DropdownMenuTrigger: ComponentType<{ asChild?: boolean; children?: ReactNode }>
-  export const DropdownMenuContent: ComponentType<ComponentProps<'div'> & { align?: 'start' | 'center' | 'end' }>
-  export const DropdownMenuItem: ComponentType<Omit<ComponentProps<'div'>, 'onSelect'> & { onSelect?: (event: Event) => void; textValue?: string }>
+  export const DropdownMenuContent: ComponentType<
+    ComponentProps<'div'> & { align?: 'start' | 'center' | 'end' }
+  >
+  export const DropdownMenuItem: ComponentType<
+    Omit<ComponentProps<'div'>, 'onSelect'> & {
+      onSelect?: (event: Event) => void
+      textValue?: string
+    }
+  >
   export const DropdownMenuSeparator: ComponentType<{ className?: string }>
   export const Codicon: ComponentType<{ name: string; size?: string | number; className?: string }>
   export function profileColor(name: string): string | null

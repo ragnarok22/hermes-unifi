@@ -60,8 +60,10 @@ export function useAgents(ctx: PluginContext, invalidate: () => void) {
       if (typeof host.agents === 'function') {
         try {
           const metadata = await host.agents()
-          if (stillCurrent()) setRoster(current => ({ ...current, metadata }))
-        } catch { /* Route selection still works when metadata is unavailable. */ }
+          if (stillCurrent()) setRoster((current) => ({ ...current, metadata }))
+        } catch {
+          /* Route selection still works when metadata is unavailable. */
+        }
       }
     } catch {
       if (stillCurrent())

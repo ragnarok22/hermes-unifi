@@ -157,20 +157,55 @@ export const cn = (...values: Array<string | false | null | undefined>) =>
 const MenuContext = createContext({ open: false, setOpen: (_open: boolean) => {} })
 export function DropdownMenu({ children }: { children?: ReactNode }) {
   const [open, setOpen] = useState(false)
-  return <MenuContext.Provider value={{open, setOpen}}>{children}</MenuContext.Provider>
+  return <MenuContext.Provider value={{ open, setOpen }}>{children}</MenuContext.Provider>
 }
 export function DropdownMenuTrigger({ children }: { children?: ReactNode; asChild?: boolean }) {
   const menu = useContext(MenuContext)
-  return isValidElement<ComponentProps<'button'>>(children) ? cloneElement(children, { onClick: () => menu.setOpen(!menu.open), 'aria-expanded': menu.open, 'aria-haspopup': 'menu' }) : null
+  return isValidElement<ComponentProps<'button'>>(children)
+    ? cloneElement(children, {
+        onClick: () => menu.setOpen(!menu.open),
+        'aria-expanded': menu.open,
+        'aria-haspopup': 'menu',
+      })
+    : null
 }
-export function DropdownMenuContent({ align: _align, ...props }: ComponentProps<'div'> & {align?: string}) {
+export function DropdownMenuContent({
+  align: _align,
+  ...props
+}: ComponentProps<'div'> & { align?: string }) {
   const menu = useContext(MenuContext)
   return menu.open ? <div role="menu" {...props} /> : null
 }
-export function DropdownMenuItem({ onSelect, textValue: _textValue, children, ...props }: Omit<ComponentProps<'div'>, 'onSelect'> & {onSelect?: (event: Event) => void; textValue?: string}) {
+export function DropdownMenuItem({
+  onSelect,
+  textValue: _textValue,
+  children,
+  ...props
+}: Omit<ComponentProps<'div'>, 'onSelect'> & {
+  onSelect?: (event: Event) => void
+  textValue?: string
+}) {
   const menu = useContext(MenuContext)
-  return <button type="button" role="menuitem" aria-label={props['aria-label']} onClick={() => {onSelect?.(new Event('select')); menu.setOpen(false)}}>{children}</button>
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      aria-label={props['aria-label']}
+      onClick={() => {
+        onSelect?.(new Event('select'))
+        menu.setOpen(false)
+      }}
+    >
+      {children}
+    </button>
+  )
 }
-export function DropdownMenuSeparator() { return <hr /> }
-export function Codicon() { return <span aria-hidden="true" /> }
-export function profileColor(name: string) { return name === 'default' ? null : 'var(--ui-accent)' }
+export function DropdownMenuSeparator() {
+  return <hr />
+}
+export function Codicon() {
+  return <span aria-hidden="true" />
+}
+export function profileColor(name: string) {
+  return name === 'default' ? null : 'var(--ui-accent)'
+}

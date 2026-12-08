@@ -85,33 +85,181 @@ async function readView(route, params, stillCurrent) {
 }
 
 // src/components/agent-selector.tsx
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hermes/plugin-sdk";
-import { jsx, jsxs } from "react/jsx-runtime";
-var NO_AGENT = "none";
-function routeLabel(item, routes) {
-  const target = item.targetProfile !== item.profile ? ` \u2192 ${item.targetProfile}` : "";
-  const source = routes.filter((other) => other.profile === item.profile).length > 1 ? ` \xB7 ${item.connectionId}` : "";
-  return `${item.profile}${target} (${item.mode}${source})`;
+import {
+  Badge,
+  Button,
+  Codicon,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  profileColor
+} from "@hermes/plugin-sdk";
+import { Fragment } from "react";
+
+// src/utils/agent-groups.ts
+function agentGroups(routes, metadata) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const route of routes) {
+    const source = metadata?.sources?.find((item) => item.connectionId === route.connectionId);
+    const row = metadata?.agents?.find(
+      (item) => item.connectionId === route.connectionId && item.profile === route.profile && (item.targetProfile || item.profile) === route.targetProfile
+    );
+    const group = groups.get(route.connectionId) ?? {
+      id: route.connectionId,
+      label: source?.label || row?.connectionLabel || (route.mode === "local" ? "This device" : route.connectionId),
+      mode: route.mode,
+      reachable: source?.reachable,
+      entries: []
+    };
+    group.entries.push({
+      route,
+      name: row?.profileMetadata?.display_name || route.profile,
+      description: row?.profileMetadata?.title || row?.profileMetadata?.description,
+      reachable: row?.reachable
+    });
+    groups.set(route.connectionId, group);
+  }
+  return [...groups.values()];
+}
+
+// src/components/agent-selector.tsx
+import { Fragment as Fragment2, jsx, jsxs } from "react/jsx-runtime";
+function Avatar({ entry }) {
+  const color = profileColor(entry.route.profile);
+  return /* @__PURE__ */ jsx(
+    "span",
+    {
+      "aria-hidden": "true",
+      className: "flex shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+      style: {
+        width: 26,
+        height: 26,
+        color: color || "var(--ui-text-primary)",
+        background: color ? `color-mix(in srgb, ${color} 24%, transparent)` : "var(--ui-bg-tertiary)"
+      },
+      children: Array.from(entry.name.trim())[0]?.toUpperCase() || "?"
+    }
+  );
+}
+function MachineIcon({ mode }) {
+  return /* @__PURE__ */ jsx(Codicon, { name: mode === "local" ? "device-desktop" : "server", size: "1rem" });
+}
+function Reachability({ reachable, machine = false }) {
+  if (typeof reachable !== "boolean") return null;
+  const label = `${machine ? "Machine" : "Agent"} ${reachable ? "reachable" : "not reachable"} at last discovery`;
+  return /* @__PURE__ */ jsx(
+    "span",
+    {
+      title: label,
+      "aria-label": label,
+      role: "img",
+      className: reachable ? "text-emerald-500" : "text-muted-foreground",
+      style: {
+        width: 7,
+        height: 7,
+        borderRadius: "50%",
+        background: "currentColor",
+        flexShrink: 0
+      }
+    }
+  );
 }
 function AgentSelector({
   routes,
   route,
+  metadata,
   loading,
   choose
 }) {
-  return /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2", children: [
-    /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: "Agent" }),
-    /* @__PURE__ */ jsxs(
-      Select,
+  const groups = agentGroups(routes, metadata);
+  const selectedKey = route ? routeKey(route) : "";
+  const selectedGroup = groups.find(
+    (group) => group.entries.some((entry) => routeKey(entry.route) === selectedKey)
+  );
+  const selected = selectedGroup?.entries.find((entry) => routeKey(entry.route) === selectedKey);
+  return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
+    /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsxs(
+      Button,
       {
-        value: route ? routeKey(route) : NO_AGENT,
-        disabled: loading || routes.length === 0,
-        onValueChange: (key) => choose(key === NO_AGENT ? "" : key),
+        type: "button",
+        variant: "secondary",
+        "aria-label": "UniFi agent",
+        disabled: loading || !routes.length,
+        style: { maxWidth: 320 },
         children: [
-          /* @__PURE__ */ jsx(SelectTrigger, { "aria-label": "UniFi agent", className: "min-w-0", style: { maxWidth: 300 }, children: /* @__PURE__ */ jsx(SelectValue, { placeholder: "Choose an agent" }) }),
-          /* @__PURE__ */ jsxs(SelectContent, { children: [
-            /* @__PURE__ */ jsx(SelectItem, { value: NO_AGENT, children: loading ? "Loading agents\u2026" : "Choose an agent" }),
-            routes.map((item) => /* @__PURE__ */ jsx(SelectItem, { value: routeKey(item), children: routeLabel(item, routes) }, routeKey(item)))
+          selectedGroup && selected ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+            /* @__PURE__ */ jsx(MachineIcon, { mode: selectedGroup.mode }),
+            /* @__PURE__ */ jsx("span", { className: "truncate text-muted-foreground", children: selectedGroup.label }),
+            /* @__PURE__ */ jsx("span", { className: "text-muted-foreground", children: "/" }),
+            /* @__PURE__ */ jsx(Avatar, { entry: selected }),
+            /* @__PURE__ */ jsx("span", { className: "truncate", children: selected.name })
+          ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
+            /* @__PURE__ */ jsx(Codicon, { name: "account" }),
+            loading ? "Loading agents\u2026" : "Choose an agent"
+          ] }),
+          /* @__PURE__ */ jsx(Codicon, { name: "chevron-down" })
+        ]
+      }
+    ) }),
+    /* @__PURE__ */ jsxs(
+      DropdownMenuContent,
+      {
+        align: "start",
+        className: "p-1",
+        style: { width: "min(340px, calc(100vw - 24px))" },
+        children: [
+          /* @__PURE__ */ jsx("div", { className: "px-2 py-1 text-xs font-medium text-muted-foreground", children: "Agents" }),
+          groups.map((group, index) => /* @__PURE__ */ jsxs(Fragment, { children: [
+            index > 0 && /* @__PURE__ */ jsx(DropdownMenuSeparator, {}),
+            /* @__PURE__ */ jsxs("div", { role: "group", "aria-label": group.label, children: [
+              /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground", children: [
+                /* @__PURE__ */ jsx(MachineIcon, { mode: group.mode }),
+                /* @__PURE__ */ jsx("span", { className: "mr-auto truncate font-medium", children: group.label }),
+                /* @__PURE__ */ jsx(Reachability, { reachable: group.reachable, machine: true })
+              ] }),
+              group.entries.map((entry) => {
+                const key = routeKey(entry.route);
+                const active = key === selectedKey;
+                return /* @__PURE__ */ jsxs(
+                  DropdownMenuItem,
+                  {
+                    textValue: entry.name,
+                    "aria-label": `${entry.name} \xB7 ${group.label}${entry.route.targetProfile !== entry.route.profile ? ` \xB7 ${entry.route.targetProfile}` : ""}`,
+                    onSelect: () => choose(key),
+                    className: "flex cursor-pointer items-center gap-2 rounded-md px-2 py-2",
+                    style: {
+                      background: active ? "var(--ui-control-active-background)" : void 0
+                    },
+                    children: [
+                      /* @__PURE__ */ jsx(Avatar, { entry }),
+                      /* @__PURE__ */ jsxs("div", { className: "min-w-0 flex-1", children: [
+                        /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-1", children: [
+                          /* @__PURE__ */ jsx("span", { className: "truncate font-medium", children: entry.name }),
+                          entry.route.targetProfile === "default" && /* @__PURE__ */ jsx(Badge, { variant: "muted", children: "default" })
+                        ] }),
+                        entry.description && /* @__PURE__ */ jsx(
+                          "div",
+                          {
+                            className: "truncate text-xs text-muted-foreground",
+                            title: entry.description,
+                            children: entry.description
+                          }
+                        )
+                      ] }),
+                      /* @__PURE__ */ jsx(Reachability, { reachable: entry.reachable }),
+                      active && /* @__PURE__ */ jsx("span", { "aria-label": "Selected", role: "img", children: /* @__PURE__ */ jsx(Codicon, { name: "check", className: "text-primary" }) })
+                    ]
+                  },
+                  key
+                );
+              })
+            ] })
+          ] }, group.id)),
+          selected && /* @__PURE__ */ jsxs(Fragment2, { children: [
+            /* @__PURE__ */ jsx(DropdownMenuSeparator, {}),
+            /* @__PURE__ */ jsx(DropdownMenuItem, { onSelect: () => choose(""), children: "Clear selection" })
           ] })
         ]
       }
@@ -122,10 +270,10 @@ function AgentSelector({
 // src/components/primitives.tsx
 import { Badge as HermesBadge, Button as HermesButton } from "@hermes/plugin-sdk";
 import { jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
-function Button(props) {
+function Button2(props) {
   return /* @__PURE__ */ jsx2(HermesButton, { type: "button", size: "sm", variant: "outline", ...props });
 }
-function Badge({
+function Badge2({
   highlighted,
   variant,
   ...props
@@ -200,7 +348,7 @@ function ViewError({
   description,
   retry
 }) {
-  return /* @__PURE__ */ jsx3("div", { role: "alert", className: "py-6", children: /* @__PURE__ */ jsx3(ErrorState, { title, description, children: /* @__PURE__ */ jsx3("div", { className: "flex justify-center", children: /* @__PURE__ */ jsx3(Button, { onClick: retry, children: "Try again" }) }) }) });
+  return /* @__PURE__ */ jsx3("div", { role: "alert", className: "py-6", children: /* @__PURE__ */ jsx3(ErrorState, { title, description, children: /* @__PURE__ */ jsx3("div", { className: "flex justify-center", children: /* @__PURE__ */ jsx3(Button2, { onClick: retry, children: "Try again" }) }) }) });
 }
 function NoAgent({ loading, unavailable }) {
   if (loading) return /* @__PURE__ */ jsx3(ViewLoading, { title: "Available agents", agent: "Hermes" });
@@ -214,7 +362,7 @@ function NoAgent({ loading, unavailable }) {
 }
 
 // src/hooks/use-agents.ts
-import { gatewayActivationEpoch } from "@hermes/plugin-sdk";
+import { gatewayActivationEpoch, host as host2 } from "@hermes/plugin-sdk";
 import { useEffect, useRef, useState } from "react";
 var STORAGE_KEY = "selectedAgentRoute.v1";
 function readPreference(ctx) {
@@ -261,7 +409,15 @@ function useAgents(ctx, invalidate) {
     setRoster({ epoch: capturedEpoch, routes: [], loading: true, failed: false });
     try {
       const routes = await listRoutes();
-      if (stillCurrent()) setRoster({ epoch: capturedEpoch, routes, loading: false, failed: false });
+      if (!stillCurrent()) return;
+      setRoster({ epoch: capturedEpoch, routes, loading: false, failed: false });
+      if (typeof host2.agents === "function") {
+        try {
+          const metadata = await host2.agents();
+          if (stillCurrent()) setRoster((current) => ({ ...current, metadata }));
+        } catch {
+        }
+      }
     } catch {
       if (stillCurrent())
         setRoster({ epoch: capturedEpoch, routes: [], loading: false, failed: true });
@@ -761,7 +917,7 @@ function Diagnostics({
         /* @__PURE__ */ jsx11("h3", { className: "text-xs font-semibold text-muted-foreground", children: String(label) }),
         items.map((item, i) => /* @__PURE__ */ jsxs10("details", { className: "rounded-md border border-(--ui-stroke-secondary) p-2", children: [
           /* @__PURE__ */ jsxs10("summary", { className: "cursor-pointer text-sm", children: [
-            /* @__PURE__ */ jsx11(Badge, { variant: item.severity === "warning" ? "warn" : "muted", children: human(item.severity) }),
+            /* @__PURE__ */ jsx11(Badge2, { variant: item.severity === "warning" ? "warn" : "muted", children: human(item.severity) }),
             " ",
             /* @__PURE__ */ jsx11("strong", { children: human(item.code) }),
             " ",
@@ -778,7 +934,7 @@ function Diagnostics({
               }
             ),
             item.suggestion && /* @__PURE__ */ jsx11("p", { className: "text-xs", children: item.suggestion }),
-            item.device_id && /* @__PURE__ */ jsx11("div", { children: /* @__PURE__ */ jsx11(Button, { onClick: () => onDevice(item.device_id, item.device_name), children: "Open device" }) })
+            item.device_id && /* @__PURE__ */ jsx11("div", { children: /* @__PURE__ */ jsx11(Button2, { onClick: () => onDevice(item.device_id, item.device_name), children: "Open device" }) })
           ] })
         ] }, i))
       ] }, String(label)) : null;
@@ -852,7 +1008,7 @@ function Inventory({
   switch (view) {
     case "sites":
       columns = [["Site", name], ...optionalColumn(rows, "internalReference", "Reference")];
-      action = (row) => row.id ? row.id === selectedSite ? /* @__PURE__ */ jsx12(Badge, { variant: "success", children: "Selected" }) : /* @__PURE__ */ jsx12(Button, { onClick: () => onSelect(row.id, row.name), children: "Use site" }) : EMPTY;
+      action = (row) => row.id ? row.id === selectedSite ? /* @__PURE__ */ jsx12(Badge2, { variant: "success", children: "Selected" }) : /* @__PURE__ */ jsx12(Button2, { onClick: () => onSelect(row.id, row.name), children: "Use site" }) : EMPTY;
       break;
     case "devices":
       columns = [
@@ -861,7 +1017,7 @@ function Inventory({
         [
           "Status",
           (row) => /* @__PURE__ */ jsx12(
-            Badge,
+            Badge2,
             {
               variant: row.state === "ONLINE" ? "success" : row.state === "OFFLINE" ? "warn" : "muted",
               children: human(row.state)
@@ -872,26 +1028,26 @@ function Inventory({
           "Firmware",
           (row) => /* @__PURE__ */ jsxs11("span", { className: "font-mono text-xs", children: [
             display(row.firmwareVersion),
-            row.firmwareUpdatable === true && /* @__PURE__ */ jsx12(Badge, { variant: "warn", title: "Firmware update available", children: "Update" })
+            row.firmwareUpdatable === true && /* @__PURE__ */ jsx12(Badge2, { variant: "warn", title: "Firmware update available", children: "Update" })
           ] })
         ],
         ...optionalColumn(rows, "ipAddress", "IP address"),
         ...optionalColumn(rows, "macAddress", "MAC address")
       ];
       action = (row) => row.id ? /* @__PURE__ */ jsxs11("div", { className: "flex gap-1", children: [
-        /* @__PURE__ */ jsx12(Button, { onClick: () => onDetail("device", row.id, row.name), children: "Details" }),
-        /* @__PURE__ */ jsx12(Button, { onClick: () => onDetail("device-stats", row.id, row.name), children: "Stats" })
+        /* @__PURE__ */ jsx12(Button2, { onClick: () => onDetail("device", row.id, row.name), children: "Details" }),
+        /* @__PURE__ */ jsx12(Button2, { onClick: () => onDetail("device-stats", row.id, row.name), children: "Stats" })
       ] }) : EMPTY;
       break;
     case "clients":
       columns = [
         ["Client", name],
-        ["Connection", (row) => /* @__PURE__ */ jsx12(Badge, { children: human(row.type) })],
+        ["Connection", (row) => /* @__PURE__ */ jsx12(Badge2, { children: human(row.type) })],
         ["Connected since", (row) => date(row.connectedAt)],
         ...optionalColumn(rows, "ipAddress", "IP address"),
         ...optionalColumn(rows, "macAddress", "MAC address")
       ];
-      action = (row) => row.id ? /* @__PURE__ */ jsx12(Button, { onClick: () => onDetail("client", row.id, row.name), children: "Details" }) : EMPTY;
+      action = (row) => row.id ? /* @__PURE__ */ jsx12(Button2, { onClick: () => onDetail("client", row.id, row.name), children: "Details" }) : EMPTY;
       break;
     case "networks":
       columns = [
@@ -900,7 +1056,7 @@ function Inventory({
         ...optionalColumn(rows, "default", "Default"),
         [
           "Status",
-          (row) => row.enabled == null ? EMPTY : /* @__PURE__ */ jsx12(Badge, { highlighted: row.enabled, children: row.enabled ? "Enabled" : "Disabled" })
+          (row) => row.enabled == null ? EMPTY : /* @__PURE__ */ jsx12(Badge2, { highlighted: row.enabled, children: row.enabled ? "Enabled" : "Disabled" })
         ],
         ...optionalColumn(
           rows,
@@ -915,7 +1071,7 @@ function Inventory({
         ["SSID", name],
         [
           "Status",
-          (row) => row.enabled == null ? EMPTY : /* @__PURE__ */ jsx12(Badge, { highlighted: row.enabled, children: row.enabled ? "Enabled" : "Disabled" })
+          (row) => row.enabled == null ? EMPTY : /* @__PURE__ */ jsx12(Badge2, { highlighted: row.enabled, children: row.enabled ? "Enabled" : "Disabled" })
         ],
         ["Type", (row) => human(row.type)],
         ["Security", (row) => securityLabel(row.security)],
@@ -932,7 +1088,7 @@ function Inventory({
         ["Type", (row) => human(row.type)],
         [
           "Access",
-          (row) => row.isBlocked == null ? EMPTY : /* @__PURE__ */ jsx12(Badge, { variant: row.isBlocked ? "warn" : "success", children: row.isBlocked ? "Blocked" : "Available" })
+          (row) => row.isBlocked == null ? EMPTY : /* @__PURE__ */ jsx12(Badge2, { variant: row.isBlocked ? "warn" : "success", children: row.isBlocked ? "Blocked" : "Available" })
         ],
         ["Last connection change", (row) => date(row.lastConnectionStateChange)],
         ["Host ID", (row) => display(row.id)]
@@ -962,7 +1118,7 @@ function Inventory({
         }
       ),
       filters.map(([id, label]) => /* @__PURE__ */ jsx12(
-        Button,
+        Button2,
         {
           variant: filter === id ? "secondary" : "ghost",
           "aria-pressed": filter === id,
@@ -990,7 +1146,7 @@ function Inventory({
 }
 
 // src/views/overview.tsx
-import { Fragment, jsx as jsx13, jsxs as jsxs12 } from "react/jsx-runtime";
+import { Fragment as Fragment3, jsx as jsx13, jsxs as jsxs12 } from "react/jsx-runtime";
 var stateColors = {
   ONLINE: "var(--color-emerald-500, #10b981)",
   OFFLINE: "var(--color-red-500, #ef4444)",
@@ -1036,10 +1192,10 @@ function Overview({ data, onDevices }) {
     /* @__PURE__ */ jsxs12("section", { className: "flex flex-col gap-3 rounded-lg border border-(--ui-stroke-secondary) p-3", children: [
       /* @__PURE__ */ jsxs12("div", { className: "flex flex-wrap items-center gap-2", children: [
         /* @__PURE__ */ jsx13("h3", { className: "mr-auto text-sm font-semibold", children: "Device status" }),
-        data.device_states_complete === false && /* @__PURE__ */ jsx13(Badge, { variant: "warn", children: `Sample: ${number(sampled)} of ${number(total)}` }),
-        /* @__PURE__ */ jsx13(Button, { variant: "ghost", onClick: onDevices, children: "View devices \u2192" })
+        data.device_states_complete === false && /* @__PURE__ */ jsx13(Badge2, { variant: "warn", children: `Sample: ${number(sampled)} of ${number(total)}` }),
+        /* @__PURE__ */ jsx13(Button2, { variant: "ghost", onClick: onDevices, children: "View devices \u2192" })
       ] }),
-      segments.length > 0 && total > 0 ? /* @__PURE__ */ jsxs12(Fragment, { children: [
+      segments.length > 0 && total > 0 ? /* @__PURE__ */ jsxs12(Fragment3, { children: [
         /* @__PURE__ */ jsx13(
           "div",
           {
@@ -1075,7 +1231,7 @@ function Overview({ data, onDevices }) {
 }
 
 // src/app.tsx
-import { Fragment as Fragment2, jsx as jsx14, jsxs as jsxs13 } from "react/jsx-runtime";
+import { Fragment as Fragment4, jsx as jsx14, jsxs as jsxs13 } from "react/jsx-runtime";
 var titles = {
   device: "Device details",
   "device-stats": "Device statistics",
@@ -1111,7 +1267,7 @@ function ViewContent({
         }
       );
     default:
-      return /* @__PURE__ */ jsx14(Fragment2, { children: /* @__PURE__ */ jsx14(
+      return /* @__PURE__ */ jsx14(Fragment4, { children: /* @__PURE__ */ jsx14(
         Inventory,
         {
           view,
@@ -1182,19 +1338,20 @@ function Dashboard({
     /* @__PURE__ */ jsxs13("header", { className: "flex flex-wrap items-center gap-2", children: [
       /* @__PURE__ */ jsxs13("div", { className: "mr-auto flex min-w-0 items-center gap-2", children: [
         /* @__PURE__ */ jsx14("h1", { className: "text-base font-semibold", children: "UniFi Network" }),
-        /* @__PURE__ */ jsx14(Badge, { variant: "outline", children: "Read only" })
+        /* @__PURE__ */ jsx14(Badge2, { variant: "outline", children: "Read only" })
       ] }),
       /* @__PURE__ */ jsx14(
         AgentSelector,
         {
           routes,
+          metadata: roster.metadata,
           route,
           loading: roster.loading,
           choose: agents.choose
         }
       ),
       /* @__PURE__ */ jsxs13(
-        Button,
+        Button2,
         {
           onClick: () => navigate({ view: "sites", offset: 0, identifier: "", detailName: "" }),
           disabled: !route,
@@ -1205,10 +1362,10 @@ function Dashboard({
           ]
         }
       ),
-      data?.connection && /* @__PURE__ */ jsx14(Badge, { variant: "success", children: data.connection === "cloud" ? "Cloud" : "Local" }),
+      data?.connection && /* @__PURE__ */ jsx14(Badge2, { variant: "success", children: data.connection === "cloud" ? "Cloud" : "Local" }),
       current?.loadedAt && /* @__PURE__ */ jsx14("span", { className: "text-xs text-muted-foreground", title: date(current.loadedAt), children: new Date(current.loadedAt).toLocaleTimeString() }),
       /* @__PURE__ */ jsx14(
-        Button,
+        Button2,
         {
           onClick: () => void agents.reload(),
           loading: roster.loading,
@@ -1218,7 +1375,7 @@ function Dashboard({
         }
       ),
       /* @__PURE__ */ jsx14(
-        Button,
+        Button2,
         {
           onClick: refresh,
           disabled: !route,
@@ -1291,7 +1448,7 @@ function Dashboard({
                   /* @__PURE__ */ jsx14(Heading, { title: detail && active.detailName ? active.detailName : title }),
                   /* @__PURE__ */ jsxs13("div", { className: "flex flex-wrap gap-1", children: [
                     active.site && /* @__PURE__ */ jsx14(
-                      Button,
+                      Button2,
                       {
                         onClick: () => navigate({
                           site: "",
@@ -1304,7 +1461,7 @@ function Dashboard({
                         children: "Clear site"
                       }
                     ),
-                    detail && /* @__PURE__ */ jsx14(Button, { onClick: closeDetail, children: "Back to inventory" })
+                    detail && /* @__PURE__ */ jsx14(Button2, { onClick: closeDetail, children: "Back to inventory" })
                   ] })
                 ] }),
                 showSplit && saved && /* @__PURE__ */ jsx14(
@@ -1344,7 +1501,7 @@ function Dashboard({
                       children: [
                         detail && view !== "client" && /* @__PURE__ */ jsxs13("div", { className: "flex gap-1", children: [
                           /* @__PURE__ */ jsx14(
-                            Button,
+                            Button2,
                             {
                               variant: view === "device" ? "secondary" : "ghost",
                               onClick: () => change({ view: "device" }),
@@ -1352,7 +1509,7 @@ function Dashboard({
                             }
                           ),
                           /* @__PURE__ */ jsx14(
-                            Button,
+                            Button2,
                             {
                               variant: view === "device-stats" ? "secondary" : "ghost",
                               onClick: () => change({ view: "device-stats" }),
@@ -1370,7 +1527,7 @@ function Dashboard({
                         ),
                         !route && !roster.failed && /* @__PURE__ */ jsx14(NoAgent, { loading: roster.loading, unavailable: !!selectedKey }),
                         busy && route && /* @__PURE__ */ jsx14(ViewLoading, { title, agent: route.profile }),
-                        data && /* @__PURE__ */ jsxs13(Fragment2, { children: [
+                        data && /* @__PURE__ */ jsxs13(Fragment4, { children: [
                           data.fallback_reason && /* @__PURE__ */ jsx14("p", { className: "text-xs text-muted-foreground", children: "Cloud unavailable; using verified local fallback." }),
                           (!shownInventory || detail) && /* @__PURE__ */ jsx14(ViewContent, { view, data, change: navigate, site: active.site }),
                           /* @__PURE__ */ jsxs13("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
@@ -1379,8 +1536,8 @@ function Dashboard({
                               data.total_count != null || data.total_devices != null ? ` / ${display(data.total_count ?? data.total_devices)}` : "",
                               data.complete === false ? " \xB7 Partial" : ""
                             ] }),
-                            active.offset > 0 && /* @__PURE__ */ jsx14(Button, { onClick: () => change({ offset: 0 }), children: "First page" }),
-                            typeof data.next_offset === "number" && Number.isInteger(data.next_offset) && /* @__PURE__ */ jsx14(Button, { onClick: () => change({ offset: data.next_offset }), children: view === "diagnostics" ? "Examine next 5" : "Next page" })
+                            active.offset > 0 && /* @__PURE__ */ jsx14(Button2, { onClick: () => change({ offset: 0 }), children: "First page" }),
+                            typeof data.next_offset === "number" && Number.isInteger(data.next_offset) && /* @__PURE__ */ jsx14(Button2, { onClick: () => change({ offset: data.next_offset }), children: view === "diagnostics" ? "Examine next 5" : "Next page" })
                           ] }),
                           /* @__PURE__ */ jsx14(TechnicalData, { data })
                         ] })

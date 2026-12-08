@@ -54,12 +54,18 @@ function harness(preference = '') {
   const choose = (route: ProfileRoute) => {
     const trigger = screen.getByRole('button', { name: 'UniFi agent' })
     if (trigger.getAttribute('aria-expanded') !== 'true') fireEvent.click(trigger)
-    fireEvent.click(screen.getByRole('menuitem', { name: `${route.profile} · ${route.connectionId}` }))
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: `${route.profile} · ${route.connectionId}` }),
+    )
   }
   const click = (name: string) =>
     fireEvent.click(screen.queryByRole('tab', { name }) || screen.getByRole('button', { name }))
   const ready = async () => {
-    await waitFor(() => expect((screen.getByRole('button', {name: 'UniFi agent'}) as HTMLButtonElement).disabled).toBe(false))
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('button', { name: 'UniFi agent' }) as HTMLButtonElement).disabled,
+      ).toBe(false),
+    )
   }
   return { flush, choose, click, ready, stored: () => stored }
 }
@@ -266,22 +272,38 @@ test('device search and filters are page-local; details keep the loaded inventor
 test('grouped picker uses only exact registered routes and real roster metadata', async () => {
   const local: ProfileRoute = { ...other, connectionId: 'mac', mode: 'local' }
   host.profileRoutes.mockResolvedValue([remote, other, local])
-  host.agents.mockResolvedValue({ sources: [{ connectionId: 'mini-pc', label: 'Hermes lab', reachable: true }, { connectionId: 'mac', label: 'This Mac', reachable: false }], agents: [
-    { connectionId: 'mini-pc', profile: 'hephaestus', profileMetadata: { display_name: 'Hephaestus', description: 'Infrastructure' } },
-    { connectionId: 'mac', profile: 'default', profileMetadata: {display_name: 'Claudio'} },
-    { connectionId: 'mini-pc', profile: 'unregistered', profileMetadata: {display_name: 'Ghost'} },
-  ] })
+  host.agents.mockResolvedValue({
+    sources: [
+      { connectionId: 'mini-pc', label: 'Hermes lab', reachable: true },
+      { connectionId: 'mac', label: 'This Mac', reachable: false },
+    ],
+    agents: [
+      {
+        connectionId: 'mini-pc',
+        profile: 'hephaestus',
+        profileMetadata: { display_name: 'Hephaestus', description: 'Infrastructure' },
+      },
+      { connectionId: 'mac', profile: 'default', profileMetadata: { display_name: 'Claudio' } },
+      {
+        connectionId: 'mini-pc',
+        profile: 'unregistered',
+        profileMetadata: { display_name: 'Ghost' },
+      },
+    ],
+  })
   const h = harness()
   await h.ready()
-  fireEvent.click(screen.getByRole('button', {name: 'UniFi agent'}))
-  const group = await screen.findByRole('group', {name: 'Hermes lab'})
+  fireEvent.click(screen.getByRole('button', { name: 'UniFi agent' }))
+  const group = await screen.findByRole('group', { name: 'Hermes lab' })
   expect(within(group).getByText('Infrastructure')).toBeTruthy()
   expect(screen.queryByText('Ghost')).toBeNull()
-  const machine = screen.getByRole('group', {name: 'This Mac'})
-  fireEvent.click(within(machine).getByRole('menuitem', {name: 'Claudio · This Mac'}))
+  const machine = screen.getByRole('group', { name: 'This Mac' })
+  fireEvent.click(within(machine).getByRole('menuitem', { name: 'Claudio · This Mac' }))
   await h.flush()
   expect(host.requestProfile.mock.lastCall?.[0]).toEqual(local)
   expect(h.stored()).toBe(routeKey(local))
-  fireEvent.click(screen.getByRole('button', {name: 'UniFi agent'}))
-  expect(within(screen.getByRole('menuitem', {name: 'Claudio · This Mac'})).getByLabelText('Selected')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'UniFi agent' }))
+  expect(
+    within(screen.getByRole('menuitem', { name: 'Claudio · This Mac' })).getByLabelText('Selected'),
+  ).toBeTruthy()
 })

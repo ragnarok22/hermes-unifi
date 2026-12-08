@@ -20,17 +20,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install locked Desktop dependencies
         run: npm ci
-      - name: Regenerate Desktop bundle (branch-only)
-        run: |
-          npm run format
-          npm run build
-          python - <<'PY'
-          from pathlib import Path
-          for path in [Path('plugin.js'), *sorted(Path('src').rglob('*.ts')), *sorted(Path('src').rglob('*.tsx')), *sorted(Path('tests').rglob('*.ts')), *sorted(Path('tests').rglob('*.tsx'))]:
-              print('DESKTOP_FILE_BEGIN ' + str(path))
-              print(path.read_text(), end='')
-              print('DESKTOP_FILE_END ' + str(path))
-          PY
       - name: Verify reproducible Desktop bundle
         run: npm run check:bundle
       - name: Format check
