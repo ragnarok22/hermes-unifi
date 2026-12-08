@@ -1,6 +1,7 @@
 import { DataTable } from '../components/data-table'
 import { FieldGrid } from '../components/field-grid'
 import { Metrics } from '../components/metric-card'
+import { RingGauge } from '../components/ring-gauge'
 import { Section } from '../components/primitives'
 import type { ViewData } from '../types'
 import { EMPTY, date, duration, isNumber, number, percent, rate } from '../utils/formatters'
@@ -8,14 +9,11 @@ import { EMPTY, date, duration, isNumber, number, percent, rate } from '../utils
 export function DeviceStats({ data }: { data: ViewData }) {
   return (
     <div className="flex flex-col gap-3">
-      <Metrics
-        items={[
-          ['CPU utilization', percent(data.cpuUtilizationPct), '', data.cpuUtilizationPct],
-          ['Memory utilization', percent(data.memoryUtilizationPct), '', data.memoryUtilizationPct],
-          ['Uptime', duration(data.uptimeSec)],
-          ['Load average', number(data.loadAverage1Min), '1-minute average'],
-        ]}
-      />
+      <div className="flex flex-wrap items-center rounded-lg border border-(--ui-stroke-secondary)">
+        <RingGauge label="CPU utilization" value={data.cpuUtilizationPct} />
+        <RingGauge label="Memory utilization" value={data.memoryUtilizationPct} />
+      </div>
+      <Metrics items={[[ 'Uptime', duration(data.uptimeSec)], ['Load average', number(data.loadAverage1Min), '1 min']]} />
       <Section title="Uplink traffic">
         <Metrics
           items={[

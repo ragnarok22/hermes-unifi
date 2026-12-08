@@ -51,7 +51,7 @@ function ViewContent({
     case 'client':
       return <ClientDetail data={data} />
     case 'diagnostics':
-      return <Diagnostics data={data} />
+      return <Diagnostics data={data} onDevice={(identifier, name) => change({ view: 'device', identifier, detailName: name || '', offset: 0 })} />
     default:
       return (
         <>
@@ -139,7 +139,7 @@ function Dashboard({
           </div>
           <AgentSelector routes={routes} route={route} loading={roster.loading} choose={agents.choose} />
           <Button onClick={() => navigate({ view: 'sites', offset: 0, identifier: '', detailName: '' })} disabled={!route} title="Choose Network site">
-            Site: {active.siteName || (active.site ? 'Selected' : 'Default')}
+            Site: {active.siteName || (active.site ? 'Selected' : 'Auto')}
           </Button>
           {data?.connection && <Badge variant="success">{data.connection === 'cloud' ? 'Cloud' : 'Local'}</Badge>}
           {current?.loadedAt && <span className="text-xs text-muted-foreground" title={date(current.loadedAt)}>{new Date(current.loadedAt).toLocaleTimeString()}</span>}
@@ -166,6 +166,7 @@ function Dashboard({
               <TabsTrigger
                 key={id}
                 value={id}
+                aria-label={label}
                 id={`${panelId}-${id}`}
                 aria-controls={panelId}
                 disabled={!route}
