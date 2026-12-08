@@ -102,11 +102,7 @@ def profile_settings(get_config: ConfigReader, *, manager: bool = False) -> Conn
         return Connection(cloud, redactions=redactions)
 
     local = Settings.load(config, environ=environ)
-    if (
-        not cloud.site_id
-        or local.site_id != cloud.site_id
-        or not local.verify_ssl
-    ):
+    if not cloud.site_id or local.site_id != cloud.site_id or not local.verify_ssl:
         raise UniFiError(
             "configuration",
             "Auto mode requires an explicit common site UUID and verified local TLS.",
