@@ -1,8 +1,8 @@
-import { Input, EmptyState } from '@hermes/plugin-sdk'
+import { Input, EmptyState, Codicon } from '@hermes/plugin-sdk'
 import { useState, type ReactNode } from 'react'
 import { DataTable, type Column } from '../components/data-table'
 import { Badge, Button } from '../components/primitives'
-import type { DetailView, InventoryRow, View, ViewData } from '../types'
+import type { DetailView, DeviceFilter, InventoryRow, View, ViewData } from '../types'
 import { EMPTY, date, display, human, networkLabel, securityLabel } from '../utils/formatters'
 
 function optionalColumn<K extends keyof InventoryRow>(
@@ -19,16 +19,21 @@ export function Inventory({
   selectedSite,
   onSelect,
   onDetail,
+  deviceFilter = 'all',
+  onDeviceFilterChange,
 }: {
   view: View
   data: ViewData
   selectedSite?: string
   onSelect: (id: string, name?: string) => void
   onDetail: (view: DetailView, id: string, name?: string) => void
+  deviceFilter?: DeviceFilter
+  onDeviceFilterChange?: (filter: DeviceFilter) => void
 }) {
   const sourceRows = Array.isArray(data.data) ? data.data : []
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState('all')
+  const [clientFilter, setClientFilter] = useState('all')
+  const filter = view === 'devices' ? deviceFilter : clientFilter
   const searchable = view === 'devices' || view === 'clients'
   const needle = query.trim().toLocaleLowerCase()
   const rows = searchable
@@ -43,9 +48,11 @@ export function Inventory({
         return (
           filter === 'all' ||
           (view === 'devices' &&
-            (filter === 'other'
-              ? row.state !== 'ONLINE' && row.state !== 'OFFLINE'
-              : row.state === filter)) ||
+            (filter === 'updates'
+              ? row.firmwareUpdatable === true
+              : filter === 'not-online'
+                ? !!row.state && row.state !== 'ONLINE' && row.state !== 'UNKNOWN'
+                : row.state === filter)) ||
           (view === 'clients' && row.type === filter)
         )
       })
@@ -56,7 +63,8 @@ export function Inventory({
           ['all', 'All'],
           ['ONLINE', 'Online'],
           ['OFFLINE', 'Offline'],
-          ['other', 'Other'],
+          ['updates', 'Updates'],
+          ...(deviceFilter === 'not-online' ? [['not-online', 'Not online']] : []),
         ]
       : [
           ['all', 'All'],
@@ -83,18 +91,42 @@ export function Inventory({
       break
     case 'devices':
       columns = [
-        ['Device', name],
-        ['Model', (row) => display(row.model)],
+        [
+          'Device',
+          (row) => (
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">
+                <Codicon name="server" size="1rem" />
+              </span>
+              <div className="min-w-0">
+                <div className="font-medium">{name(row)}</div>
+                {row.model && (
+                  <div className="font-mono text-xs text-muted-foreground">{row.model}</div>
+                )}
+              </div>
+            </div>
+          ),
+        ],
         [
           'Status',
           (row) => (
-            <Badge
-              variant={
-                row.state === 'ONLINE' ? 'success' : row.state === 'OFFLINE' ? 'warn' : 'muted'
-              }
-            >
+            <span className="flex items-center gap-1.5 whitespace-nowrap">
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  background:
+                    row.state === 'ONLINE'
+                      ? 'var(--color-emerald-500, #10b981)'
+                      : row.state === 'OFFLINE'
+                        ? 'var(--color-red-500, #ef4444)'
+                        : 'var(--ui-text-tertiary)',
+                }}
+              />
               {human(row.state)}
-            </Badge>
+            </span>
           ),
         ],
         [
@@ -110,8 +142,26 @@ export function Inventory({
             </span>
           ),
         ],
-        ...optionalColumn(rows, 'ipAddress', 'IP address'),
-        ...optionalColumn(rows, 'macAddress', 'MAC address'),
+        ...(sourceRows.some((row) => row.uplink?.deviceId)
+          ? [
+              [
+                'Uplink',
+                (row: InventoryRow) => {
+                  const id = row.uplink?.deviceId
+                  return id ? (
+                    <span title={id}>
+                      {sourceRows.find((item) => item.id === id)?.name || 'Unresolved'}
+                    </span>
+                  ) : (
+                    EMPTY
+                  )
+                },
+              ] as Column<InventoryRow>,
+            ]
+          : []),
+        ...optionalColumn(sourceRows, 'ipAddress', 'IP address'),
+        ...optionalColumn(sourceRows, 'macAddress', 'MAC address'),
+        ...optionalColumn(sourceRows, 'adoptedAt', 'Adopted', date),
       ]
       action = (row) =>
         row.id ? (
@@ -214,7 +264,7 @@ export function Inventory({
           <Input
             type="search"
             aria-label="Search this page"
-            placeholder={view === 'devices' ? 'Name, model, IP or MAC' : 'Name, IP or MAC'}
+            placeholder={view === 'devices' ? 'Filter by name or model' : 'Filter clients'}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             style={{ minWidth: 150, maxWidth: 270, flex: '1 1 180px' }}
@@ -224,7 +274,11 @@ export function Inventory({
               key={id}
               variant={filter === id ? 'secondary' : 'ghost'}
               aria-pressed={filter === id}
-              onClick={() => setFilter(id)}
+              onClick={() =>
+                view === 'devices'
+                  ? onDeviceFilterChange?.(id as DeviceFilter)
+                  : setClientFilter(id)
+              }
             >
               {label}
             </Button>
@@ -233,7 +287,7 @@ export function Inventory({
             className="ml-auto text-xs text-muted-foreground"
             title="Search and filters apply to the loaded page only"
           >
-            {rows.length} / {sourceRows.length} · This page only
+            {rows.length} / {sourceRows.length} · Page only
           </span>
         </div>
       )}

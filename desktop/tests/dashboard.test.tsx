@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { PluginContext } from '@hermes/plugin-sdk'
 import { host, gatewayActivationEpoch } from './sdk-mock'
 import { App } from '../src/app'
@@ -59,7 +59,7 @@ function harness(preference = '') {
     )
   }
   const click = (name: string) =>
-    fireEvent.click(screen.queryByRole('tab', { name }) || screen.getByRole('button', { name }))
+    fireEvent.click(screen.getByRole('button', { name: name === 'Sites' ? 'Network sites' : name }))
   const ready = async () => {
     await waitFor(() =>
       expect(
@@ -195,13 +195,13 @@ test('site selection, details, stats and pagination use the same scoped RPC', as
 test('native UI states and selected tabs follow the loading lifecycle', async () => {
   const h = harness(routeKey(remote))
   await h.ready()
-  expect(screen.getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByRole('button', { name: 'Overview' }).getAttribute('aria-current')).toBe('page')
   expect(document.querySelector('[data-slot="skeleton"]')).not.toBeNull()
   await h.flush()
   expect(document.querySelector('[data-slot="skeleton"]')).toBeNull()
   host.requestProfile.mockResolvedValue({ success: true, data: { data: [], count: 0 } })
   h.click('Clients')
-  expect(screen.getByRole('tab', { name: 'Clients' }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByRole('button', { name: 'Clients' }).getAttribute('aria-current')).toBe('page')
   await h.flush()
   expect(screen.getByText(/No records found/)).toBeTruthy()
   host.requestProfile.mockResolvedValue({ success: false, error: { code: 'configuration' } })
@@ -306,4 +306,120 @@ test('grouped picker uses only exact registered routes and real roster metadata'
   expect(
     within(screen.getByRole('menuitem', { name: 'Claudio · This Mac' })).getByLabelText('Selected'),
   ).toBeTruthy()
+})
+
+test('overview shortcuts apply only real page-local device filters and diagnose on demand', async () => {
+  host.requestProfile.mockResolvedValue({
+    success: true,
+    data: {
+      device_count: 3,
+      firmware_updates_in_sample: 1,
+      device_states_in_sample: { ONLINE: 1, OFFLINE: 1, UNKNOWN: 1 },
+      device_states_complete: true,
+    },
+  })
+  const h = harness(routeKey(remote))
+  await h.ready()
+  await h.flush()
+  expect(screen.getByText('Worth a look')).toBeTruthy()
+  host.requestProfile.mockResolvedValue({
+    success: true,
+    data: {
+      count: 3,
+      data: [
+        { id: 'a', name: 'Gateway', model: 'UX7', state: 'ONLINE', firmwareUpdatable: true },
+        { id: 'b', name: 'Switch', state: 'OFFLINE' },
+        { id: 'c', name: 'Unknown', state: 'UNKNOWN' },
+      ],
+    },
+  })
+  h.click('Show non-online devices')
+  await h.flush()
+  expect(screen.getByText('Switch')).toBeTruthy()
+  expect(screen.queryByText('Gateway')).toBeNull()
+  expect(screen.queryByText('Unknown')).toBeNull()
+  expect(host.requestProfile.mock.lastCall?.[2]).toMatchObject({ view: 'devices', offset: 0 })
+  h.click('Updates')
+  expect(screen.getByText('Gateway')).toBeTruthy()
+  expect(screen.queryByText('Switch')).toBeNull()
+  expect(host.requestProfile).toHaveBeenCalledTimes(2)
+  h.click('Overview')
+  host.requestProfile.mockResolvedValue({
+    success: true,
+    data: { device_count: 3, firmware_updates_in_sample: 1 },
+  })
+  await h.flush()
+  h.click('Show firmware updates')
+  host.requestProfile.mockResolvedValue({
+    success: true,
+    data: {
+      data: [
+        { id: 'a', name: 'Gateway', firmwareUpdatable: true },
+        { id: 'b', name: 'Switch' },
+      ],
+    },
+  })
+  await h.flush()
+  expect(screen.getByText('Gateway')).toBeTruthy()
+  expect(screen.queryByText('Switch')).toBeNull()
+  h.click('Overview')
+  await h.flush()
+  h.click('Diagnose')
+  await h.flush()
+  expect(host.requestProfile.mock.lastCall?.[2]).toMatchObject({ view: 'diagnostics' })
+})
+
+test('sidebar can collapse without changing the active view or issuing another RPC', async () => {
+  const h = harness(routeKey(remote))
+  await h.ready()
+  await h.flush()
+  const nav = screen.getByRole('navigation', { name: 'UniFi sections' })
+  expect(within(nav).getByText('Inventory')).toBeTruthy()
+  const before = host.requestProfile.mock.calls.length
+  h.click('Collapse navigation')
+  expect(within(nav).queryByText('Inventory')).toBeNull()
+  expect(within(nav).getByRole('button', { name: 'Overview' }).getAttribute('aria-current')).toBe(
+    'page',
+  )
+  await h.flush()
+  expect(host.requestProfile).toHaveBeenCalledTimes(before)
+  h.click('Expand navigation')
+  expect(within(nav).getByText('Inventory')).toBeTruthy()
+})
+
+test('narrow pane automatically collapses navigation and keeps actions accessible', async () => {
+  let notify: ResizeObserverCallback | undefined
+  let disconnected = false
+  class MockResizeObserver {
+    constructor(callback: ResizeObserverCallback) {
+      notify = callback
+    }
+    observe() {}
+    disconnect() {
+      disconnected = true
+    }
+  }
+  vi.stubGlobal('ResizeObserver', MockResizeObserver)
+  try {
+    const h = harness(routeKey(remote))
+    await h.ready()
+    await h.flush()
+    const nav = screen.getByRole('navigation', { name: 'UniFi sections' })
+    const before = host.requestProfile.mock.calls.length
+    await act(async () => {
+      notify?.([{ contentRect: { width: 500 } } as ResizeObserverEntry], {} as ResizeObserver)
+    })
+    expect(within(nav).queryByText('Inventory')).toBeNull()
+    expect(within(nav).getByRole('button', { name: 'Devices' })).toBeTruthy()
+    expect(host.requestProfile).toHaveBeenCalledTimes(before)
+    await act(async () => {
+      notify?.([{ contentRect: { width: 1000 } } as ResizeObserverEntry], {} as ResizeObserver)
+    })
+    expect(within(nav).getByText('Inventory')).toBeTruthy()
+    cleanup()
+    expect(disconnected).toBe(true)
+  } finally {
+    cleanup()
+    vi.unstubAllGlobals()
+  }
 })
