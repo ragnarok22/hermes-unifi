@@ -79,9 +79,9 @@ def verify_webapp_delivery():
                 assert [entry["name"] for entry in folders] == ["hermes-unifi"]
                 files = {
                     entry["name"]: entry["path"]
-                    for entry in get_json(
-                        "/api/desktop-plugins/list", path=folders[0]["path"]
-                    )["entries"]
+                    for entry in get_json("/api/desktop-plugins/list", path=folders[0]["path"])[
+                        "entries"
+                    ]
                 }
                 served = get_json("/api/desktop-plugins/read", path=files["plugin.js"])
                 assert served["text"] == bundle

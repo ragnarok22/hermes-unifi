@@ -148,7 +148,8 @@ test('Webapp uses its own served route rather than a saved Desktop route', async
   await h.ready()
   await h.flush()
   expect(host.requestProfile).not.toHaveBeenCalled()
-  h.choose(served)
+  fireEvent.click(screen.getByRole('button', { name: 'UniFi agent' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'hephaestus · This device' }))
   await h.flush()
   await screen.findByText('19')
   expect(host.requestProfile).toHaveBeenCalledExactlyOnceWith(
