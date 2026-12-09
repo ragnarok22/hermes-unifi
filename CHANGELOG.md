@@ -5,7 +5,8 @@
 - Document support for the official Hermes Webapp using the same native UniFi page and committed ESM bundle as Desktop; no second frontend or backend.
 - Verify discovery, complete bundle delivery and removal through the real pinned Hermes Webapp gateway, including named-profile installations.
 - Exercise shared SDK page and sidebar registration in React tests and ensure saved Desktop routes cannot silently select a different Webapp agent.
-- Preserve read-only RPC, profile isolation, existing tool names and connection modes. Live browser acceptance remains pending.
+- Preserve read-only RPC, profile isolation, existing tool names and connection modes.
+- Post-release validation (December 9, 2026): the maintainer confirmed the official Webapp works with the Hephaestus profile after upgrading to v0.4.0. All 140 Python tests passed and all 12 tools registered; existing environment configuration was preserved.
 
 ## [0.3.0] — 2026-12-08
 

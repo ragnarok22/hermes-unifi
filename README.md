@@ -105,7 +105,7 @@ Profile `.env` settings take precedence over optional plugin settings. See [all 
 
 ## Hermes Desktop and Webapp (v0.3.0+)
 
-**Introduced in [v0.3.0](https://github.com/ragnarok22/hermes-unifi/releases/tag/v0.3.0), with automated Webapp compatibility verification in v0.4.0:** a native, read-only UniFi page using the shared Hermes Desktop SDK, with:
+**Introduced in [v0.3.0](https://github.com/ragnarok22/hermes-unifi/releases/tag/v0.3.0), with Webapp compatibility verified in v0.4.0:** a native, read-only UniFi page using the shared Hermes Desktop SDK, with:
 
 - Network overview, device status and firmware update indicators.
 - Searchable device and client inventories, VLANs and Wi-Fi networks.
@@ -128,7 +128,7 @@ The same `desktop/plugin.js` bundle is used by native Desktop and the official b
 
 The page loads on opening and navigation (no background UniFi polling), never sends keys to the frontend,
 and discards results when the selected agent or gateway changes. Requests use Hermes' registry-routed native plugin RPC, not the active gateway's REST scope. No network settings can be
-edited from this page. The maintainer confirmed live remote-cloud reads and visually accepted the final Desktop layout on December 8, 2026. Automated tests cover profile isolation, and CI includes a Webapp gateway contract that checks discovery and delivery of the same committed bundle. Live Webapp, complete live cross-profile and clean-install acceptance have not yet been documented.
+edited from this page. The maintainer confirmed live remote-cloud reads and visually accepted the final Desktop layout on December 8, 2026. Automated tests cover profile isolation, and CI includes a Webapp gateway contract that checks discovery and delivery of the same committed bundle. On December 9, 2026, the maintainer confirmed the v0.4.0 Webapp works with the Hephaestus profile after a pinned upgrade. All 140 Python tests passed, all 12 tools registered, and the existing environment configuration was preserved. Complete live cross-profile and clean-install acceptance remain undocumented.
 
 ### Desktop screenshots
 
