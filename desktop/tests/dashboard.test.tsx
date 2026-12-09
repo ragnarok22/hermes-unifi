@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { PluginContext } from '@hermes/plugin-sdk'
-import { host, gatewayActivationEpoch } from './sdk-mock'
-import { App } from '../src/app'
+import { host, gatewayActivationEpoch, ROUTES_AREA, SIDEBAR_NAV_AREA } from './sdk-mock'
+import plugin from '../src/index'
 import { routeKey } from '../src/api/unifi'
 import type { ProfileRoute, ViewResult } from '../src/types'
 
@@ -26,6 +26,7 @@ function harness(preference = '') {
   let stored = preference
   let pollGateway = () => {}
   const timers: Array<{ run: () => void; canceled: boolean }> = []
+  const registerMany = vi.fn<PluginContext['registerMany']>(() => () => {})
   const ctx: PluginContext = {
     storage: {
       get: () => stored,
@@ -49,9 +50,19 @@ function harness(preference = '') {
         task.canceled = true
       }
     },
-    registerMany: () => () => {},
+    registerMany,
   }
-  render(<App ctx={ctx} />)
+  plugin.register(ctx)
+  const contributions = registerMany.mock.calls[0]?.[0] ?? []
+  const page = contributions.find((item) => item.area === ROUTES_AREA)
+  expect(page?.data.path).toBe('/hermes-unifi')
+  expect(contributions).toContainEqual({
+    id: 'nav',
+    area: SIDEBAR_NAV_AREA,
+    data: { path: '/hermes-unifi', label: 'UniFi', codicon: 'server' },
+  })
+  if (!page?.render) throw new Error('UniFi page was not registered')
+  render(page.render())
   async function flush() {
     // Allow React to commit effects before draining the SDK's deferred callbacks.
     await act(async () => {})
@@ -128,6 +139,26 @@ test('opening with saved route loads once; missing route never queries another a
   await screen.findByText(/previously selected agent is not available/)
   await missing.flush()
   expect(host.requestProfile).not.toHaveBeenCalled()
+})
+
+test('Webapp uses its own served route rather than a saved Desktop route', async () => {
+  const served: ProfileRoute = { ...remote, connectionId: 'local', mode: 'local' }
+  host.profileRoutes.mockResolvedValue([served])
+  const h = harness(routeKey(remote))
+  await h.ready()
+  await h.flush()
+  expect(host.requestProfile).not.toHaveBeenCalled()
+  h.choose(served)
+  await h.flush()
+  await screen.findByText('19')
+  expect(host.requestProfile).toHaveBeenCalledExactlyOnceWith(
+    served,
+    'plugin.hermes-unifi.desktop.view',
+    { view: 'overview', profile: 'hephaestus', offset: 0 },
+    60000,
+    { spawnPriority: 'foreground' },
+  )
+  expect(h.stored()).toBe(routeKey(served))
 })
 
 test('a delayed roster cannot replace routes from a newer gateway activation', async () => {
