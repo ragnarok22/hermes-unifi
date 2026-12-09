@@ -6,7 +6,7 @@ Monitor and troubleshoot your UniFi network with [Hermes Agent](https://github.c
 
 - Check devices, connected clients, Wi-Fi, VLANs and network health.
 - Diagnose issues with the built-in troubleshooting skill.
-- Monitor your network directly in [Hermes Desktop](#hermes-desktop-v030), or ask your agent in Telegram, TUI and other channels.
+- Monitor your network directly in [Hermes Desktop and Webapp](#hermes-desktop-and-webapp-v030), or ask your agent in Telegram, TUI and other channels.
 - Read-only: the plugin does not change your network.
 
 **Requires Hermes Agent 0.23.6+.** Cloud access is available from v0.2.0 and has passed live testing. Automatic local fallback is covered by automated tests but has not been validated on live infrastructure. Install from the [latest stable release](https://github.com/ragnarok22/hermes-unifi/releases/latest).
@@ -101,9 +101,11 @@ Obtain the console ID with `unifi_list_cloud_hosts` and the Network site UUID wi
 
 Profile `.env` settings take precedence over optional plugin settings. See [all environment variables](.env.example).
 
-## Hermes Desktop (v0.3.0+)
+<a id="hermes-desktop-v030"></a>
 
-**New in [v0.3.0](https://github.com/ragnarok22/hermes-unifi/releases/tag/v0.3.0):** a native, read-only UniFi dashboard in Hermes Desktop, with:
+## Hermes Desktop and Webapp (v0.3.0+)
+
+**Introduced in [v0.3.0](https://github.com/ragnarok22/hermes-unifi/releases/tag/v0.3.0):** a native, read-only UniFi page using the shared Hermes Desktop SDK, with:
 
 - Network overview, device status and firmware update indicators.
 - Searchable device and client inventories, VLANs and Wi-Fi networks.
@@ -112,18 +114,21 @@ Profile `.env` settings take precedence over optional plugin settings. See [all 
 - Agent selection grouped by machine, including remote Hermes backends.
 - Automatic loading on navigation, with manual refresh when needed.
 
-The dashboard uses the same read-only tools and profile configuration as Telegram and CLI.
+The same `desktop/plugin.js` bundle is used by native Desktop and the official browser workspace (`hermes webapp`). Both use the existing read-only tools and profile configuration as Telegram and CLI. No separate frontend, web server or legacy `hermes dashboard` page is needed. See [Hermes Desktop & Webapp](https://hermesagent.com/docs/user-guide/desktop) and the [plugin SDK](https://hermesagent.com/docs/developer-guide/desktop-plugin-sdk).
 
-1. Install and enable the agent plugin on the intended backend/profile.
-2. In Desktop, open **Hermes Market → Install from Git**, enter `ragnarok22/hermes-unifi`, and choose **Desktop**. This plugin is not the catalog entry named `unifi`, which belongs to a different repository. Review the [v0.3.0 release](https://github.com/ragnarok22/hermes-unifi/releases/tag/v0.3.0); select its exact revision if your installer supports pinning.
-   For a remote backend, install the desktop half on the machine running Desktop
-   using the reviewed release's source (the backend alone cannot copy it remotely).
-3. Open **UniFi** from the sidebar. Choose the agent where UniFi is configured from the **Agent** menu, and the Overview loads automatically. Sidebar navigation, site selection, details and pagination load automatically; use **Refresh** for a new snapshot. Desktop remembers only your explicitly selected agent route and revalidates it when reopening. Opening a chat is not enough to select an agent for the panel.
-   Select a Network site from the Network sites view if your profile has several. If RPC is unavailable, update and enable the agent plugin on that backend and restart its gateway.
+### Install and enable the page
+
+1. Install and enable the agent plugin on the intended backend/profile using a reviewed release commit, as described above.
+2. **Native Desktop:** open **Hermes Market → Install from Git** (or **Capabilities → Plugins → Install**, depending on the shell), enter `ragnarok22/hermes-unifi`, and choose **Desktop**. For a remote backend, the UI bundle must also be installed on the machine running native Desktop. The remote backend cannot copy it onto that machine.
+3. **Webapp:** open the official Webapp served by the Hermes gateway. Install the unified agent package on the machine serving the Webapp, in the intended profile, if it is not already installed there. The host automatically publishes its `desktop/plugin.js` into the app-level desktop plugins folder. Rescan or run **Reload desktop plugins** from the command palette after an update. The UI is not copied from your Mac to a remote Webapp.
+4. Enable the UniFi UI in the client's plugin settings if it is not enabled yet. The agent plugin and the UI have separate enable switches. This plugin is not the catalog entry named `unifi`, which belongs to a different repository. Use the same reviewed release on the client and backend.
+5. Open **UniFi** from the sidebar. Choose the agent where UniFi is configured from the **Agent** menu, and the Overview loads automatically. Sidebar navigation, site selection, details and pagination load automatically; use **Refresh** for a new snapshot. The page remembers only your explicitly selected agent route and revalidates it when reopening. Opening a chat is not enough to select an agent for the panel.
+   The Webapp can only offer routes exposed by its host SDK; an installed agent that is not reachable through those routes cannot be selected. If a route or RPC is unavailable, verify the gateway version and profile, enable the agent plugin on that backend, and restart its gateway when needed. Do not substitute a different profile or send credentials to the browser.
+   Select a Network site from the Network sites view if your profile has several.
 
 The page loads on opening and navigation (no background UniFi polling), never sends keys to the frontend,
 and discards results when the selected agent or gateway changes. Requests use Hermes' registry-routed native plugin RPC, not the active gateway's REST scope. No network settings can be
-edited from this page. The maintainer confirmed live remote-cloud reads and visually accepted the final Desktop layout on December 8, 2026. Automated tests cover profile isolation; a complete live cross-profile acceptance run and clean-install acceptance have not been documented.
+edited from this page. The maintainer confirmed live remote-cloud reads and visually accepted the final Desktop layout on December 8, 2026. Automated tests cover profile isolation, and CI includes a Webapp gateway contract that checks discovery and delivery of the same committed bundle. Live Webapp, complete live cross-profile and clean-install acceptance have not yet been documented.
 
 ### Desktop screenshots
 
@@ -218,7 +223,7 @@ hermes plugins doctor . --ci
 hermes plugins validate . --install-deps
 ```
 
-Desktop development (Node.js 22.12+):
+Shared Desktop/Webapp UI development (Node.js 22.12+):
 
 ```bash
 cd desktop
@@ -230,7 +235,7 @@ npm test
 npm run build
 ```
 
-Edit the TypeScript/TSX files in `desktop/src/` (kebab-case filenames). Use Hermes' native UI kit and host-provided Tailwind utilities; do not install a second shadcn or Tailwind runtime. Commit the generated `desktop/plugin.js`; Hermes loads only that ESM file and needs no Node.js dependencies at install time. CI verifies the bundle is reproducible.
+Edit the TypeScript/TSX files in `desktop/src/` (kebab-case filenames). Use Hermes' native UI kit and host-provided Tailwind utilities; do not install a second shadcn or Tailwind runtime. Commit the generated `desktop/plugin.js`; Hermes loads only that ESM file and needs no Node.js dependencies at install time. CI verifies the bundle is reproducible and that the pinned Hermes Webapp gateway serves it intact from a named-profile installation. Keep development-only `node_modules` out of installed plugin folders: Hermes publishes the `desktop/` half as a bounded, symlink-free tree.
 
 CI checks Python 3.11 and 3.14, dependency vulnerabilities and the Hermes profile contract. Stable version tags trigger release verification and publication.
 
