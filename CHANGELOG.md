@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0] — 2026-12-09
+
+- Document support for the official Hermes Webapp using the same native UniFi page and committed ESM bundle as Desktop; no second frontend or backend.
+- Verify discovery, complete bundle delivery and removal through the real pinned Hermes Webapp gateway, including named-profile installations.
+- Exercise shared SDK page and sidebar registration in React tests and ensure saved Desktop routes cannot silently select a different Webapp agent.
+- Preserve read-only RPC, profile isolation, existing tool names and connection modes. Live browser acceptance remains pending.
+
 ## [0.3.0] — 2026-12-08
 
 - Add an opt-in native Hermes Desktop page for network inventory, device/client details, Site Manager and diagnostics.

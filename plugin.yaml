@@ -1,6 +1,6 @@
 name: hermes-unifi
 label: Hermes UniFi
-version: "0.3.0"
+version: "0.4.0"
 requires_hermes: ">=0.23.6"
 description: Read-only UniFi Network inventory, monitoring and diagnostics using official local and cloud APIs.
 author: Reinier Hernandez

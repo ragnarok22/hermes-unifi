@@ -105,7 +105,7 @@ Profile `.env` settings take precedence over optional plugin settings. See [all 
 
 ## Hermes Desktop and Webapp (v0.3.0+)
 
-**Introduced in [v0.3.0](https://github.com/ragnarok22/hermes-unifi/releases/tag/v0.3.0):** a native, read-only UniFi page using the shared Hermes Desktop SDK, with:
+**Introduced in [v0.3.0](https://github.com/ragnarok22/hermes-unifi/releases/tag/v0.3.0), with automated Webapp compatibility verification in v0.4.0:** a native, read-only UniFi page using the shared Hermes Desktop SDK, with:
 
 - Network overview, device status and firmware update indicators.
 - Searchable device and client inventories, VLANs and Wi-Fi networks.
