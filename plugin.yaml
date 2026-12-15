@@ -2,7 +2,7 @@ name: hermes-unifi
 label: UniFi Network Insights
 version: "0.5.0"
 requires_hermes: ">=0.23.6"
-description: Ask Hermes who is connected, check Wi-Fi retries and spot slow uplinks in UniFi Network. Includes a read-only dashboard for Desktop and Webapp.
+description: Ask Hermes in the CLI or chat who’s on your UniFi network, which devices are offline and why Wi-Fi might be slow. Use 12 read-only tools or explore the dashboard in Desktop and Webapp.
 author: Reinier Hernandez
 license: MIT
 homepage: https://github.com/ragnarok22/hermes-unifi

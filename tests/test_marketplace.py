@@ -31,11 +31,16 @@ def test_catalog_entry_pins_code_and_gallery(tmp_path, monkeypatch):
     assert entry["title"] == manifest["label"]
     assert entry["requires_hermes"] == manifest["requires_hermes"]
     assert entry["tier"] == "community"
+    assert entry["category"] == "tools"
+    assert f"{len(manifest['provides_tools'])} read-only tools" in entry["description"]
+    for surface in ("CLI", "chat", "Desktop", "Webapp"):
+        assert surface in entry["description"]
     assert entry["repo"] == manifest["homepage"]
     assert entry["docs_url"] == f"{entry['repo']}/blob/{sha}/README.md#setup"
     assert entry["capabilities"]["provides_tools"] == manifest["provides_tools"]
     assert entry["capabilities"]["requires_env"] == []
     assert len(entry["screenshots"]) == len(set(entry["screenshots"])) == 6
+    assert entry["screenshots"][0].endswith("/troubleshooting.webp")
     readme = (ROOT / "README.md").read_text()
     prefix = f"https://raw.githubusercontent.com/ragnarok22/hermes-unifi/{sha}/"
     for url in [entry["image"], *entry["screenshots"]]:
