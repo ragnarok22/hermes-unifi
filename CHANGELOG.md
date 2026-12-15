@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0] — Unreleased
+
+- Present **UniFi Network Insights** with a 2:1 cover, six gallery images and example questions. The package ID, toolset and all 12 tool names stay the same.
+- Generate the community catalog entry alongside release metadata, pinning documentation and images to the same commit as the code.
+- Resolve UniFi credentials through Hermes’ scoped secret API and reject missing or inconsistent bindings before contacting a controller.
+- Document data access and the tool name conflict with the separate `unifi` plugin.
+
 ## [0.4.0] — 2026-12-09
 
 - Document support for the official Hermes Webapp using the same native UniFi page and committed ESM bundle as Desktop; no second frontend or backend.

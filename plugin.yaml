@@ -1,8 +1,8 @@
 name: hermes-unifi
-label: Hermes UniFi
-version: "0.4.0"
+label: UniFi Network Insights
+version: "0.5.0"
 requires_hermes: ">=0.23.6"
-description: Read-only UniFi Network inventory, monitoring and diagnostics using official local and cloud APIs.
+description: Ask Hermes who is connected, check Wi-Fi retries and spot slow uplinks in UniFi Network. Includes a read-only dashboard for Desktop and Webapp.
 author: Reinier Hernandez
 license: MIT
 homepage: https://github.com/ragnarok22/hermes-unifi

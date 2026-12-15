@@ -93,6 +93,7 @@ def main():
                     try:
                         result = json.loads(handler({}))
                         assert result["success"], result
+                        assert secrets.current_secret_scope() is None
                     finally:
                         constants.reset_hermes_home_override(token)
                 assert len(requests) == 2
@@ -109,6 +110,15 @@ def main():
                     assert result["error"]["code"] == "configuration", result
                     client.assert_not_called()
                     assert len(requests) == 2
+                    # A template resolved by Hermes must not redirect another secret to UniFi.
+                    (hephaestus / ".env").write_text(
+                        f"UNIFI_HOST={HEPHAESTUS_HOST}\nOTHER_KEY={CLAUDIO_KEY}\n"
+                        "UNIFI_API_KEY=${OTHER_KEY}\n"
+                    )
+                    result = json.loads(handler({}))
+                    assert result["error"]["code"] == "configuration", result
+                    assert secrets.current_secret_scope() is None
+                    client.assert_not_called()
                     # The cloud key must also belong to this profile, not the process.
                     (hephaestus / ".env").write_text(
                         "UNIFI_CONNECTION_MODE=cloud\nUNIFI_CLOUD_HOST_ID=example-host\n"

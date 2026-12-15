@@ -22,12 +22,7 @@ PROFILE_ENV_KEYS = (*IDENTITY_KEYS, *(f"UNIFI_{key.upper()}" for key in OPTION_K
 
 
 def profile_environment() -> Mapping[str, str]:
-    """Use Hermes' profile-aware secret API, without launch-environment fallback.
-
-    get_secret() permits process environment fallback in single-profile mode.
-    Rebuild the profile-owned mapping with non-process-home template semantics
-    even for the launch profile. Never read dotenv files ourselves or cache keys.
-    """
+    """Read only UniFi names owned by the current Hermes profile."""
     try:
         constants = import_module("hermes_constants")
         secrets = import_module("agent.secret_scope")
@@ -42,26 +37,52 @@ def profile_environment() -> Mapping[str, str]:
             raise UniFiError(
                 "profile_scope", "Hermes profile identity mismatch; UniFi request refused."
             )
-        # Require an explicit pair in this profile's own dotenv, using Hermes'
-        # parser. Reject shared managed overlays and indirect credential aliases.
-        env_path = home / ".env"
-        if env_path.resolve().parent != home:
+        if constants.get_env_path().resolve().parent != home:
             raise UniFiError("profile_scope", "Shared profile credentials are not supported.")
-        owned = secrets.load_env_file(env_path)
+
+        # Hermes can fall back to the process environment for a missing name.
+        # Only ask for names present in this home's scope, never a managed override.
+        config = import_module("hermes_cli.config")
         scoped = secrets.build_profile_secret_scope(home, process_home=False)
-        for name in PROFILE_ENV_KEYS:
-            value = owned.get(name)
-            if (value is not None and "${" in value) or scoped.get(name) != value:
-                raise UniFiError(
-                    "configuration", "Shared or overridden UniFi profile settings refused."
-                )
-        return {name: owned[name] for name in PROFILE_ENV_KEYS if name in owned}
+        expected = {name: scoped[name] for name in PROFILE_ENV_KEYS if name in scoped}
+        if any(config.managed_scope.is_env_managed(name) for name in expected):
+            raise UniFiError("configuration", "Shared UniFi profile settings refused.")
+
+        # Desktop RPC can supply just the active home. Bind that home's scope
+        # for this synchronous read only. Never replace an existing binding.
+        bound = secrets.current_secret_scope()
+        if bound is not None:
+            if not expected.keys() <= bound.keys():
+                raise UniFiError("profile_scope", "Incomplete UniFi profile scope.")
+            return _read_settings(secrets.get_secret, config.get_env_value_prefer_dotenv, expected)
+
+        token = secrets.set_secret_scope(expected, profile_home=str(home))
+        try:
+            return _read_settings(secrets.get_secret, config.get_env_value_prefer_dotenv, expected)
+        finally:
+            secrets.reset_secret_scope(token)
     except UniFiError:
         raise
     except Exception:
         raise UniFiError(
             "profile_scope", "Cannot resolve the active Hermes profile; UniFi request refused."
         ) from None
+
+
+def _read_settings(
+    get_secret: Callable[[str], str | None],
+    get_setting: Callable[[str], str | None],
+    expected: Mapping[str, str],
+) -> dict[str, str]:
+    result = {}
+    for name, scoped in expected.items():
+        value = get_secret(name)
+        # Hermes can expand aliases before get_secret sees them. Compare each
+        # resolved value with its literal setting through the Hermes config API.
+        if value is None or "${" in value or value != scoped or get_setting(name) != value:
+            raise UniFiError("configuration", "Invalid or stale UniFi profile settings.")
+        result[name] = value
+    return result
 
 
 @dataclass(frozen=True)

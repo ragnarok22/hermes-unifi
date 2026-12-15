@@ -1,4 +1,4 @@
-"""Generate the release feed and notes for a verified Git revision."""
+"""Generate the release feed, notes and Hermes catalog entry for one Git revision."""
 
 import argparse
 from datetime import datetime, timezone
@@ -7,6 +7,50 @@ import re
 import tomllib
 
 import yaml
+
+
+def catalog_entry(root: Path, manifest: dict, repo: str, sha: str) -> str:
+    """Pin the card, README and ordered gallery to the same revision as the code."""
+
+    def asset(path: str) -> str:
+        if not (root / path).is_file():
+            raise SystemExit(f"Missing marketplace image: {path}")
+        return f"https://raw.githubusercontent.com/{repo}/{sha}/{path}"
+
+    gallery = (
+        "overview",
+        "troubleshooting",
+        "clients",
+        "devices",
+        "device-statistics",
+        "diagnostics",
+    )
+    disclosure = (
+        f"Use {len(manifest['provides_tools'])} tools locally or through UniFi Site Manager. "
+        "The local key goes only to the configured console and the cloud key to api.ui.com. "
+        "Device names, client names and identifiers can reach the model. "
+        "IP and MAC fields are off by default. No telemetry or background polling."
+    )
+    entry = {
+        "name": manifest["name"],
+        "title": manifest["label"],
+        "repo": f"https://github.com/{repo}",
+        "maintainer": repo.split("/")[0],
+        "tier": "community",
+        "category": "desktop",
+        "requires_hermes": manifest["requires_hermes"],
+        "description": f"{manifest['description']} {disclosure}",
+        "docs_url": f"https://github.com/{repo}/blob/{sha}/README.md#setup",
+        "image": asset("assets/marketplace-cover.webp"),
+        "screenshots": [asset(f"assets/screenshots/{name}.webp") for name in gallery],
+        "readme": True,
+        "capabilities": {
+            key: manifest.get(key, [])
+            for key in ("provides_tools", "provides_hooks", "provides_middleware", "requires_env")
+        },
+    }
+    pin = f'sha: "{sha}"\nversion: "{manifest["version"]}"\n'
+    return pin + yaml.safe_dump(entry, sort_keys=False, width=1000)
 
 
 def main() -> None:
@@ -37,6 +81,9 @@ def main() -> None:
         raise SystemExit("Expected a full lowercase Git commit SHA.")
 
     args.output.mkdir(parents=True, exist_ok=True)
+    (args.output / "hermes-unifi.yaml").write_text(
+        catalog_entry(root, manifest, repo, args.sha), encoding="utf-8"
+    )
     feed = {
         "version": version,
         "released": datetime.now(timezone.utc).isoformat(),
