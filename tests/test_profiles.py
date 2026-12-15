@@ -123,3 +123,37 @@ def test_managed_overlay_cannot_supply_or_replace_profile_key(isolated, missing)
     with patch.object(tool_module, "Client") as client:
         assert json.loads(handler({}))["error"]["code"] == "configuration"
         client.assert_not_called()
+
+
+@pytest.mark.parametrize("missing", [True, False])
+def test_incomplete_or_stale_binding_cannot_borrow_a_key(isolated, missing):
+    runtime, handler, tool_module = isolated
+    runtime.active.set(runtime.hephaestus)
+    scope = {"UNIFI_HOST": HEPHAESTUS_HOST}
+    if not missing:
+        scope["UNIFI_API_KEY"] = CLAUDIO_KEY
+    secrets = importlib.import_module("agent.secret_scope")
+    with (
+        patch.object(secrets, "current_secret_scope", return_value=scope),
+        patch.object(secrets, "get_secret", side_effect=scope.get) as read,
+        patch.object(tool_module, "Client") as client,
+    ):
+        result = handler({})
+        assert json.loads(result)["error"]["code"] == (
+            "profile_scope" if missing else "configuration"
+        )
+        assert CLAUDIO_KEY not in result
+        assert HEPHAESTUS_KEY not in result
+        if missing:
+            read.assert_not_called()
+        else:
+            read.assert_any_call("UNIFI_API_KEY")
+        client.assert_not_called()
+
+
+def test_profile_symlink_outside_home_is_rejected(isolated):
+    runtime, handler, tool_module = isolated
+    (runtime.claudio / ".env").symlink_to(runtime.hephaestus / ".env")
+    with patch.object(tool_module, "Client") as client:
+        assert json.loads(handler({}))["error"]["code"] == "profile_scope"
+        client.assert_not_called()

@@ -1,7 +1,6 @@
 """Desktop uses the existing tools and the active profile; no network in tests."""
 
 import sys
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx
@@ -22,8 +21,8 @@ def runtime(profile_runtime, monkeypatch):
     constants = sys.modules["hermes_constants"]
     monkeypatch.setattr(constants, "profile_name_for_home", lambda home: home.name, raising=False)
     conf = {"plugins": {"entries": {"hermes-unifi": {"settings": {"site_id": SITE}}}}}
-    monkeypatch.setitem(
-        sys.modules, "hermes_cli.config", SimpleNamespace(load_config_readonly=lambda: conf)
+    monkeypatch.setattr(
+        sys.modules["hermes_cli.config"], "load_config_readonly", lambda: conf, raising=False
     )
     return p
 

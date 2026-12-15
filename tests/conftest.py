@@ -47,6 +47,7 @@ def profile_runtime(monkeypatch, tmp_path):
     managed = {}
     constants = ModuleType("hermes_constants")
     setattr(constants, "get_hermes_home", active.get)
+    setattr(constants, "get_env_path", lambda: active.get() / ".env")
     setattr(
         constants, "get_hermes_home_override", lambda: str(active.get()) if override.get() else None
     )
@@ -59,7 +60,13 @@ def profile_runtime(monkeypatch, tmp_path):
         return {**profiles[home], **managed}
 
     setattr(secrets, "build_profile_secret_scope", build_profile_secret_scope)
-    setattr(secrets, "load_env_file", lambda path: dict(profiles[path.parent]))
+    setattr(secrets, "current_secret_scope", lambda: profiles[active.get()])
+    setattr(secrets, "get_secret", lambda name: profiles[active.get()].get(name))
+    config = SimpleNamespace(
+        managed_scope=SimpleNamespace(is_env_managed=managed.__contains__),
+        get_env_value_prefer_dotenv=lambda name: profiles[active.get()].get(name),
+    )
+    monkeypatch.setitem(sys.modules, "hermes_cli.config", config)
     monkeypatch.setitem(sys.modules, "hermes_constants", constants)
     monkeypatch.setitem(sys.modules, "agent.secret_scope", secrets)
     return SimpleNamespace(

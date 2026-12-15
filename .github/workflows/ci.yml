@@ -105,6 +105,10 @@ jobs:
             echo "Mismatched version unexpectedly accepted" >&2
             exit 1
           fi
+      - name: Validate generated Marketplace listing
+        run: |
+          uv run --project hermes-upstream --locked --no-dev python \
+            hermes-upstream/scripts/validate_plugin_catalog.py "$RUNNER_TEMP/release-metadata/hermes-unifi.yaml"
       - name: Check Desktop plugin JavaScript syntax
         run: node --input-type=module --check < desktop/plugin.js
       - name: Verify Desktop API contract in Hermes runtime
