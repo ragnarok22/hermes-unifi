@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.5.0] — Unreleased
+## [0.5.0] — 2026-12-15
 
 - Present **UniFi Network Insights** with a 2:1 cover, six gallery images and example questions. The package ID, toolset and all 12 tool names stay the same.
 - Generate the community catalog entry alongside release metadata, pinning documentation and images to the same commit as the code.

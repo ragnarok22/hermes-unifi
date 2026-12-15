@@ -18,17 +18,16 @@ def catalog_entry(root: Path, manifest: dict, repo: str, sha: str) -> str:
         return f"https://raw.githubusercontent.com/{repo}/{sha}/{path}"
 
     gallery = (
-        "overview",
         "troubleshooting",
+        "overview",
         "clients",
         "devices",
         "device-statistics",
         "diagnostics",
     )
     disclosure = (
-        f"Use {len(manifest['provides_tools'])} tools locally or through UniFi Site Manager. "
-        "The local key goes only to the configured console and the cloud key to api.ui.com. "
-        "Device names, client names and identifiers can reach the model. "
+        "The local API key goes only to your configured console and the Site Manager key "
+        "to api.ui.com. Names, IDs and metrics can reach the model. "
         "IP and MAC fields are off by default. No telemetry or background polling."
     )
     entry = {
@@ -37,7 +36,7 @@ def catalog_entry(root: Path, manifest: dict, repo: str, sha: str) -> str:
         "repo": f"https://github.com/{repo}",
         "maintainer": repo.split("/")[0],
         "tier": "community",
-        "category": "desktop",
+        "category": "tools",
         "requires_hermes": manifest["requires_hermes"],
         "description": f"{manifest['description']} {disclosure}",
         "docs_url": f"https://github.com/{repo}/blob/{sha}/README.md#setup",
@@ -50,7 +49,7 @@ def catalog_entry(root: Path, manifest: dict, repo: str, sha: str) -> str:
         },
     }
     pin = f'sha: "{sha}"\nversion: "{manifest["version"]}"\n'
-    return pin + yaml.safe_dump(entry, sort_keys=False, width=1000)
+    return pin + yaml.safe_dump(entry, sort_keys=False, width=1000, allow_unicode=True)
 
 
 def main() -> None:
